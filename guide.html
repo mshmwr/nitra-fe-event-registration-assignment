@@ -82,7 +82,13 @@
   .ei { background:var(--card2); border:1px solid var(--line); border-radius:6px;
     padding:4px 12px; font-size:13px; color:var(--muted); }
   .ei b { color:var(--text); }
+  .mermaid { margin:24px 0; background:var(--card); border:1px solid var(--line);
+    border-radius:10px; padding:20px; overflow-x:auto; }
 </style>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'
+  mermaid.initialize({ startOnLoad: true, theme: 'dark' })
+</script>
 </head>
 <body>
 
@@ -230,6 +236,43 @@
     <tr><td>響應式（加分）</td><td><code>RegistrationWizard.vue</code>、<code>OrderSummary.vue</code>、<code>TicketCard.vue</code></td><td>UnoCSS <code>lg:</code> breakpoint</td></tr>
   </tbody>
 </table>
+
+<h3>架構圖</h3>
+
+<h4>Component 層級與 Provider 分工</h4>
+<pre class="mermaid">
+graph TD
+    IP["IndexPage.vue\n📦 provideRegistration()"]
+    SN["StepperNav\n（進度條，接收 props）"]
+    RW["RegistrationWizard.vue\n📦 providePricing()"]
+    S1["StepAttendeeInfo — Step 1"]
+    S2["StepSessionSelection — Step 2"]
+    S3["StepAddons — Step 3"]
+    S4["StepReviewSubmit — Step 4"]
+    OS["OrderSummary（側欄）"]
+
+    IP --> SN
+    IP --> RW
+    RW --> S1
+    RW --> S2
+    RW --> S3
+    RW --> S4
+    RW --> OS
+</pre>
+
+<h4>Composable 依賴鏈</h4>
+<pre class="mermaid">
+graph LR
+    uReg["useRegistration\n建立 state（reactive）"]
+    uC["useConflicts\n偵測時間衝突"]
+    uV["useValidation\n產出每步驟 errorMap"]
+    uP["usePricing\n票價 + 加購小計"]
+
+    uReg -->|"selectedSessionIds\nselectedAddons"| uC
+    uC -->|"conflictingSessionIds\nconflictingWorkshopIds"| uV
+    uReg -->|"state"| uV
+    uReg -->|"ticketType, selectedAddons"| uP
+</pre>
 </section>
 
 <!-- ══════════════════════════════════════ S4 ══ -->
@@ -643,6 +686,25 @@
   <code>export const REGISTRATION_KEY = Symbol('registration')</code><br>
   <code>export const useRegistration = () => inject(REGISTRATION_KEY)</code>
 </div>
+
+<h3>兩條 provide 通道全貌</h3>
+<p>整個 wizard 只有兩條通道。弄清楚誰發、誰收，就掌握了資料流。</p>
+<pre class="mermaid">
+flowchart LR
+    subgraph CH1["通道 1 — REGISTRATION_KEY（IndexPage 發）"]
+        R["attendee · ticketType\nselectedSessionIds · selectedAddons\ncurrentStep · submitted · validationTriggered"]
+    end
+    subgraph CH2["通道 2 — PRICING_KEY（RegistrationWizard 發）"]
+        P["ticketPrice · addonLineItems\nvipWorkshopDiscount · total\n（全部 computed，只讀）"]
+    end
+    S1["StepAttendeeInfo"] -- useRegistration --> R
+    S2["StepSessionSelection"] -- useRegistration --> R
+    S3["StepAddons"] -- useRegistration --> R
+    S3 -- usePricingInjected --> P
+    S4["StepReviewSubmit"] -- useRegistration --> R
+    S4 -- usePricingInjected --> P
+    OS["OrderSummary"] -- usePricingInjected --> P
+</pre>
 </section>
 
 <!-- ══════════════════════════════════════ S7 ══ -->
