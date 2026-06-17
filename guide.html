@@ -1,0 +1,1457 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nitra Event Registration Wizard — 架構師導讀</title>
+<style>
+  :root {
+    --bg: #0b0e11; --card: #131b29; --card2: #1e2329; --line: #2b3139;
+    --text: #eaecef; --muted: #8698aa; --accent: #4ade80;
+    --vue: #42b883; --react: #61dafb; --warn-c: #f59e0b;
+    --danger: #ff5b5a; --code-bg: #0d1117;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "PingFang TC","Noto Sans TC",ui-sans-serif,system-ui,sans-serif;
+    line-height: 1.85; font-size: 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: "SF Mono",ui-monospace,Menlo,Consolas,monospace; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 0 20px 100px; }
+  header.hero { border-bottom: 1px solid var(--line);
+    background: radial-gradient(1200px 400px at 50% -120px, rgba(66,184,131,.09), transparent); }
+  header.hero .wrap { padding-top: 56px; padding-bottom: 40px; }
+  h1 { font-size: 32px; line-height: 1.3; margin: 0 0 12px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; scroll-margin-top: 16px;
+       display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h2 .n { font-size: 12px; color: #0b0e11; background: var(--vue);
+    border-radius: 6px; padding: 2px 9px; font-weight: 700; flex-shrink: 0; }
+  h3 { font-size: 17px; margin: 32px 0 6px; color: var(--accent); }
+  h4 { font-size: 15px; margin: 22px 0 4px; color: var(--warn-c); }
+  .sub { color: var(--muted); font-size: 16px; max-width: 740px; line-height: 1.7; }
+  p { margin: 12px 0; }
+  nav.toc { margin: 28px 0 0; padding: 20px 22px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; }
+  nav.toc .toc-title { margin: 0 0 12px; font-size: 11px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--muted); }
+  nav.toc ol { margin: 0; padding-left: 0; columns: 2; column-gap: 28px;
+    list-style: none; counter-reset: t; }
+  nav.toc li { counter-increment: t; padding: 3px 0; font-size: 14px; break-inside: avoid; }
+  nav.toc li::before { content: counter(t) ". "; color: var(--muted); }
+  @media (max-width:700px) { nav.toc ol { columns: 1; } }
+  section.sec { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 48px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; overflow-x: auto; font-size: 13px; line-height: 1.7; margin: 14px 0; }
+  pre .file { display: block; color: var(--muted); font-size: 11px; margin-bottom: 10px;
+    border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  :not(pre) > code { background: var(--card2); padding: 1px 7px;
+    border-radius: 5px; font-size: 13px; color: #ffd9a0; }
+  .k{color:#ff7b72} .s{color:#a5d6ff} .c{color:#6e7681;font-style:italic}
+  .f{color:#d2a8ff} .v{color:#79c0ff} .t{color:#ffa657} .n2{color:#a5d6ff}
+  .note { border-left:3px solid var(--vue); background:rgba(66,184,131,.05);
+    border-radius:0 8px 8px 0; padding:14px 17px; margin:18px 0; font-size:15px; }
+  .note b { color:var(--vue); }
+  .warn { border-left:3px solid var(--warn-c); background:rgba(245,158,11,.05);
+    border-radius:0 8px 8px 0; padding:14px 17px; margin:18px 0; font-size:15px; }
+  .warn b { color:var(--warn-c); }
+  .rb { border-left:3px solid var(--react); background:rgba(97,218,251,.04);
+    border-radius:0 8px 8px 0; padding:14px 17px; margin:18px 0; font-size:15px; }
+  .rb b { color:var(--react); }
+  .tip { border-left:3px solid var(--accent); background:rgba(74,222,128,.04);
+    border-radius:0 8px 8px 0; padding:14px 17px; margin:18px 0; font-size:15px; }
+  .tip b { color:var(--accent); }
+  table { width:100%; border-collapse:collapse; margin:18px 0; font-size:14px; }
+  th,td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
+  td code { font-size:12px; }
+  tr:hover td { background:rgba(255,255,255,.02); }
+  .cg { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0; }
+  .cg .box { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  .cg .box .lang { font-size:11px; font-weight:700; letter-spacing:.08em;
+    text-transform:uppercase; margin-bottom:8px; }
+  .cg .vs .lang { color:var(--vue); }
+  .cg .rs .lang { color:var(--react); }
+  @media(max-width:680px){ .cg { grid-template-columns:1fr; } }
+  .sb { display:inline-flex; align-items:center; justify-content:center;
+    width:28px; height:28px; border-radius:50%; background:var(--vue);
+    color:#0b0e11; font-weight:700; font-size:14px; flex-shrink:0; }
+  .eval-bar { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 16px; }
+  .ei { background:var(--card2); border:1px solid var(--line); border-radius:6px;
+    padding:4px 12px; font-size:13px; color:var(--muted); }
+  .ei b { color:var(--text); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+<div class="wrap">
+  <h1>Nitra Event Registration Wizard<br>架構師導讀</h1>
+  <p class="sub">從架構師視角拆解這份作業的完整實作路徑。你有 React 背景但 Vue 是新的——本指南在每一個 Vue 語法旁邊放上 React 對照，確保你完全理解而不只是死記語法。</p>
+  <nav class="toc">
+    <div class="toc-title">目錄</div>
+    <ol>
+      <li><a href="#s1">作業大局觀</a></li>
+      <li><a href="#s2">技術棧解析</a></li>
+      <li><a href="#s3">專案架構設計</a></li>
+      <li><a href="#s4">Vue 核心語法 vs React</a></li>
+      <li><a href="#s5">Composables — Vue 的 Custom Hook</a></li>
+      <li><a href="#s6">跨步驟狀態：provide / inject</a></li>
+      <li><a href="#s7">Step 1 — Attendee Info</a></li>
+      <li><a href="#s8">Step 2 — Session Selection</a></li>
+      <li><a href="#s9">Step 3 — Add-ons</a></li>
+      <li><a href="#s10">Step 4 — Review &amp; Submit</a></li>
+      <li><a href="#s11">商業邏輯詳解</a></li>
+      <li><a href="#s12">Quasar Framework 組件</a></li>
+      <li><a href="#s13">UnoCSS Design Tokens</a></li>
+      <li><a href="#s14">評分標準對應策略</a></li>
+      <li><a href="#s15">i18n 國際化（vue-i18n）</a></li>
+      <li><a href="#s16">PLAN.md 寫法建議</a></li>
+    </ol>
+  </nav>
+</div>
+</header>
+
+<div class="wrap">
+
+<!-- ══════════════════════════════════════ S1 ══ -->
+<section class="sec" id="s1">
+<h2><span class="n">01</span> 作業大局觀</h2>
+
+<p>本質：<strong>4 步驟表單 Wizard</strong>，讓參加者報名 WebDev Summit 2028。難度不在單一功能，而在「多個步驟的資料必須互相感知」——Step 3 的 Workshop 要知道 Step 2 選了哪些 Session，才能偵測時間衝突。</p>
+
+<h3>4 個步驟的職責</h3>
+<table>
+  <thead><tr><th>步驟</th><th>主要責任</th><th>技術難點</th></tr></thead>
+  <tbody>
+    <tr><td><span class="sb">1</span> Attendee Info</td><td>個人資料 + 票種選擇</td><td>Shipping Address 條件必填（選了 Merchandise 才觸發）</td></tr>
+    <tr><td><span class="sb">2</span> Session Selection</td><td>選演講場次</td><td>按日期分組、容額滿則 disabled、時間衝突於 submit 時驗證</td></tr>
+    <tr><td><span class="sb">3</span> Add-ons</td><td>Workshop / 餐食 / 周邊商品</td><td>Workshop 即時衝突偵測（vs Step 2）、數量 / 尺寸 picker、動態小計</td></tr>
+    <tr><td><span class="sb">4</span> Review &amp; Submit</td><td>全覽確認 + 提交</td><td>跨步驟統一驗證、錯誤步驟高亮、成功確認畫面</td></tr>
+  </tbody>
+</table>
+
+<h3>評分比重</h3>
+<div class="eval-bar">
+  <div class="ei"><b>25%</b> Vue Patterns</div>
+  <div class="ei"><b>20%</b> Design Fidelity</div>
+  <div class="ei"><b>20%</b> Code Quality</div>
+  <div class="ei"><b>20%</b> JS Logic</div>
+  <div class="ei"><b>15%</b> UX Polish</div>
+  <div class="ei"><b>+5%</b> AI Collaboration</div>
+</div>
+<p>Vue Patterns 佔最高分，且有非常具體的子項目：Composable 抽取、<code>defineModel</code>、<code>provide/inject</code>、用 <code>computed</code> 而不是 <code>watch</code>。後面每章都會對應。</p>
+</section>
+
+<!-- ══════════════════════════════════════ S2 ══ -->
+<section class="sec" id="s2">
+<h2><span class="n">02</span> 技術棧解析</h2>
+
+<table>
+  <thead><tr><th>層</th><th>技術</th><th>類比</th></tr></thead>
+  <tbody>
+    <tr><td>UI Framework</td><td>Vue 3.5</td><td>React 18</td></tr>
+    <tr><td>Component Library</td><td>Quasar v2</td><td>Ant Design / MUI</td></tr>
+    <tr><td>CSS Utility</td><td>UnoCSS + semantic shortcuts</td><td>Tailwind CSS</td></tr>
+    <tr><td>State</td><td>Composables / provide/inject</td><td>Custom Hooks / Context API</td></tr>
+    <tr><td>Router</td><td>Vue Router 4</td><td>React Router v6</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <b>重要：</b> Quasar 組件用 <code>q-</code> 前綴：<code>&lt;q-stepper&gt;</code>、<code>&lt;q-input&gt;</code>。它們內建 validation、loading state、設計 token 整合，直接用不要自己刻。
+</div>
+
+<p>UnoCSS 跟 Tailwind 完全相同概念，但這個專案把設計 token 包成 semantic shortcut（如 <code>text-neutral</code>、<code>bg-surface-l1</code>）。規則：<strong>永遠用 semantic class，不要寫 hex。</strong></p>
+
+<div class="tip">
+  <b>Figma：</b> SPEC 提供了 Figma 連結（公開可見）。SPEC 還建議用 Figma Desktop + Figma MCP server，可以讓 Claude Code 直接讀取設計 token 和 component 尺寸。開啟方式：Figma Desktop → Dev Mode → Preferences → Enable local MCP server。Design Fidelity 佔 20%，建議開工前先把 Figma 開著對照。
+</div>
+</section>
+
+<!-- ══════════════════════════════════════ S3 ══ -->
+<section class="sec" id="s3">
+<h2><span class="n">03</span> 專案架構設計</h2>
+
+<pre><span class="c">src/
+├── mocks/                       # 已提供，勿修改
+│   ├── sessions.js
+│   ├── addons.js
+│   └── event.js
+├── boot/                        # Quasar 啟動注入（≈ React main.jsx 的 Provider）
+│   ├── unocss.js
+│   └── i18n.js                  # i18n 實例 + setLocale() + localStorage
+├── i18n/
+│   ├── index.js                 # SUPPORTED_LOCALES / DEFAULT_LOCALE / messages
+│   ├── en.js                    # 英文訊息樹
+│   └── zh-TW.js                 # 繁中訊息樹（key 與 en 完全對齊）
+├── composables/                 # 最重要的地方——所有邏輯抽到這裡
+│   ├── useRegistration.js       # 跨步驟全域狀態 + provide（Symbol key）
+│   ├── useConflicts.js          # hasTimeOverlap + session/workshop 衝突
+│   ├── usePricing.js            # TICKET_PRICES 數字 + VIP 折扣 + 小計
+│   └── useValidation.js         # 統一驗證（含 step3 workshop / shipping）
+├── components/
+│   ├── steps/
+│   │   ├── StepAttendeeInfo.vue
+│   │   ├── StepSessionSelection.vue
+│   │   ├── StepAddons.vue
+│   │   └── StepReviewSubmit.vue
+│   ├── RegistrationWizard.vue   # stepper 殼 + 導覽 + 成功畫面
+│   ├── SessionCard.vue
+│   ├── AddonItem.vue
+│   ├── TicketCard.vue
+│   └── OrderSummary.vue         # 側欄即時小計
+└── pages/
+    └── IndexPage.vue            # Wizard 主頁：provide + 語言切換器</span></pre>
+
+<div class="tip">
+  <b>架構核心：</b> <code>IndexPage.vue</code> 透過 <code>provide</code> 把全域狀態注入整棵子樹；每個 Step 只負責自己的 UI；所有跨步驟計算都在 Composable 裡用 <code>computed</code> 做，不用 <code>watch</code> 手動同步。
+</div>
+
+<h3>需求 → 對應檔案</h3>
+<p>每條 SPEC 需求落在哪個檔案，一表對照（這是<strong>實際 ship 的檔名</strong>，為權威來源）：</p>
+<table>
+  <thead><tr><th>需求</th><th>主要檔案</th><th>關鍵 symbol</th></tr></thead>
+  <tbody>
+    <tr><td>跨步驟全域狀態（provide/inject）</td><td><code>composables/useRegistration.js</code>、<code>pages/IndexPage.vue</code></td><td><code>provideRegistration</code> / <code>REGISTRATION_KEY</code></td></tr>
+    <tr><td>Step 1 個人資料 + 票種選擇</td><td><code>steps/StepAttendeeInfo.vue</code>、<code>TicketCard.vue</code></td><td><code>TICKET_TYPES</code></td></tr>
+    <tr><td>Shipping 條件必填（選周邊才必填）</td><td><code>composables/useValidation.js</code></td><td><code>step1Errors</code> / <code>step3Errors.shippingAddress</code></td></tr>
+    <tr><td>Step 2 議程分組 + 容量滿 disabled</td><td><code>steps/StepSessionSelection.vue</code>、<code>SessionCard.vue</code></td><td>—</td></tr>
+    <tr><td>Session 時間衝突（submit 才報錯）</td><td><code>composables/useConflicts.js</code> → <code>useValidation.js</code></td><td><code>conflictingSessionIds</code> / <code>step2Errors</code></td></tr>
+    <tr><td>Step 3 加購分類 + 數量 / 尺寸 picker</td><td><code>steps/StepAddons.vue</code>、<code>AddonItem.vue</code></td><td><code>maxQuantity</code></td></tr>
+    <tr><td>Workshop 衝突（新選 disabled + 已選 submit 驗證）</td><td><code>useConflicts.js</code>、<code>AddonItem.vue</code>、<code>useValidation.js</code></td><td><code>workshopConflictsWithSessions</code> / <code>conflictingWorkshopIds</code> / <code>step3Errors.workshopConflicts</code></td></tr>
+    <tr><td>VIP workshop 9 折定價</td><td><code>composables/usePricing.js</code></td><td><code>workshopUnitPrice</code></td></tr>
+    <tr><td>即時訂單小計（computed）</td><td><code>usePricing.js</code>、<code>OrderSummary.vue</code></td><td><code>usePricing</code></td></tr>
+    <tr><td>Step 4 全覽 + Edit 跳回 + 統一驗證</td><td><code>steps/StepReviewSubmit.vue</code>、<code>RegistrationWizard.vue</code>、<code>useValidation.js</code></td><td><code>stepHasErrors</code> / <code>isValid</code></td></tr>
+    <tr><td>成功確認畫面</td><td><code>RegistrationWizard.vue</code></td><td><code>&lt;i18n-t&gt;</code></td></tr>
+    <tr><td>i18n 國際化（加分）</td><td><code>boot/i18n.js</code>、<code>i18n/{index,en,zh-TW}.js</code> + 各組件 <code>useI18n()</code></td><td><code>setLocale</code> / <code>t</code> / <code>tm</code></td></tr>
+    <tr><td>響應式（加分）</td><td><code>RegistrationWizard.vue</code>、<code>OrderSummary.vue</code>、<code>TicketCard.vue</code></td><td>UnoCSS <code>lg:</code> breakpoint</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ══════════════════════════════════════ S4 ══ -->
+<section class="sec" id="s4">
+<h2><span class="n">04</span> Vue 核心語法 vs React</h2>
+
+<h3>① &lt;script setup&gt; — Vue 的函式型組件</h3>
+
+<div class="cg">
+<div class="box vs">
+  <div class="lang">Vue 3</div>
+<pre><span class="c">// 完整的 Vue SFC（單文件組件）</span>
+<span class="k">&lt;script</span> setup<span class="k">&gt;</span>
+<span class="k">import</span> { ref } <span class="k">from</span> <span class="s">'vue'</span>
+<span class="k">const</span> <span class="v">name</span> = <span class="f">ref</span>(<span class="s">''</span>)
+<span class="k">&lt;/script&gt;</span>
+
+<span class="k">&lt;template&gt;</span>
+  <span class="k">&lt;input</span> v-model=<span class="s">"name"</span> <span class="k">/&gt;</span>
+<span class="k">&lt;/template&gt;</span></pre>
+</div>
+<div class="box rs">
+  <div class="lang">React 對應</div>
+<pre><span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>
+
+<span class="k">function</span> <span class="f">MyComponent</span>() {
+  <span class="k">const</span> [<span class="v">name</span>, <span class="v">setName</span>] = <span class="f">useState</span>(<span class="s">''</span>)
+  <span class="k">return</span> (
+    <span class="k">&lt;input</span> value={<span class="v">name</span>}
+      onChange={<span class="v">e</span> =&gt; <span class="f">setName</span>(<span class="v">e</span>.target.value)} <span class="k">/&gt;</span>
+  )
+}</pre>
+</div>
+</div>
+
+<p><code>&lt;script setup&gt;</code> 裡的所有變數和函式 Vue 自動暴露給 <code>&lt;template&gt;</code>——不需要 return。</p>
+
+<h3>② ref() 和 reactive() — Vue 的狀態</h3>
+
+<div class="cg">
+<div class="box vs">
+  <div class="lang">Vue 3</div>
+<pre><span class="k">import</span> { ref, reactive } <span class="k">from</span> <span class="s">'vue'</span>
+
+<span class="c">// ref：包裝單一值（原始值用這個）</span>
+<span class="k">const</span> <span class="v">count</span> = <span class="f">ref</span>(<span class="n2">0</span>)
+<span class="v">count</span>.value++   <span class="c">// JS 裡要 .value</span>
+<span class="c">// template 裡自動解包，直接 {{ count }}</span>
+
+<span class="c">// reactive：包裝物件（表單資料用這個）</span>
+<span class="k">const</span> <span class="v">form</span> = <span class="f">reactive</span>({
+  fullName: <span class="s">''</span>,
+  email: <span class="s">''</span>,
+})</pre>
+</div>
+<div class="box rs">
+  <div class="lang">React 對應</div>
+<pre><span class="c">// 單一值</span>
+<span class="k">const</span> [<span class="v">count</span>, <span class="v">setCount</span>] = <span class="f">useState</span>(<span class="n2">0</span>)
+<span class="f">setCount</span>(<span class="v">c</span> =&gt; <span class="v">c</span> + <span class="n2">1</span>)
+
+<span class="c">// 物件（更新要展開）</span>
+<span class="k">const</span> [<span class="v">form</span>, <span class="v">setForm</span>] = <span class="f">useState</span>({
+  fullName: <span class="s">''</span>, email: <span class="s">''</span>,
+})
+<span class="f">setForm</span>(<span class="v">f</span> =&gt; ({ ...<span class="v">f</span>, email: <span class="s">'x'</span> }))</pre>
+</div>
+</div>
+
+<div class="warn">
+  <b>最常踩的坑：</b> JavaScript 裡存取 <code>ref</code> 的值一定要加 <code>.value</code>；template 裡不用加（自動解包）。<code>reactive</code> 物件的 property 不需要 <code>.value</code>，只有 <code>ref</code> 才需要。
+</div>
+
+<h3>③ computed() — 派生狀態（評分重點！）</h3>
+
+<p>評分標準明確說：「prefer computed derived state over manual watch updates」。意思是：<strong>凡是能從現有狀態算出來的值，一律用 <code>computed</code>，不要用 <code>watch</code> 手動更新另一個 ref。</strong></p>
+
+<div class="cg">
+<div class="box vs">
+  <div class="lang">Vue 3 ✅ 正確</div>
+<pre><span class="k">const</span> <span class="v">selectedAddons</span> = <span class="f">ref</span>([])
+<span class="k">const</span> <span class="v">isVip</span> = <span class="f">ref</span>(<span class="k">false</span>)
+<span class="k">const</span> <span class="v">ticketPrice</span> = <span class="f">ref</span>(<span class="n2">299</span>)
+
+<span class="c">// computed 自動追蹤所有依賴</span>
+<span class="k">const</span> <span class="v">total</span> = <span class="f">computed</span>(() =&gt; {
+  <span class="k">const</span> <span class="v">addonSum</span> = <span class="v">selectedAddons</span>.value
+    .<span class="f">reduce</span>((<span class="v">acc</span>, <span class="v">a</span>) =&gt; {
+      <span class="k">const</span> <span class="v">p</span> = <span class="v">isVip</span>.value &amp;&amp; <span class="v">a</span>.category === <span class="s">'workshop'</span>
+        ? <span class="v">a</span>.price * <span class="n2">0.9</span> : <span class="v">a</span>.price
+      <span class="k">return</span> <span class="v">acc</span> + <span class="v">p</span>
+    }, <span class="n2">0</span>)
+  <span class="k">return</span> <span class="v">ticketPrice</span>.value + <span class="v">addonSum</span>
+})</pre>
+</div>
+<div class="box rs">
+  <div class="lang">React 對應</div>
+<pre><span class="c">// useMemo 概念相同，但要手動列依賴</span>
+<span class="k">const</span> <span class="v">total</span> = <span class="f">useMemo</span>(() =&gt; {
+  <span class="k">const</span> <span class="v">addonSum</span> = <span class="v">selectedAddons</span>
+    .<span class="f">reduce</span>((<span class="v">acc</span>, <span class="v">a</span>) =&gt; {
+      <span class="k">const</span> <span class="v">p</span> = <span class="v">isVip</span> &amp;&amp; <span class="v">a</span>.category === <span class="s">'workshop'</span>
+        ? <span class="v">a</span>.price * <span class="n2">0.9</span> : <span class="v">a</span>.price
+      <span class="k">return</span> <span class="v">acc</span> + <span class="v">p</span>
+    }, <span class="n2">0</span>)
+  <span class="k">return</span> <span class="v">ticketPrice</span> + <span class="v">addonSum</span>
+}, [<span class="v">selectedAddons</span>, <span class="v">ticketPrice</span>, <span class="v">isVip</span>])</pre>
+</div>
+</div>
+
+<p>Vue <code>computed</code> 和 React <code>useMemo</code> 概念完全一樣——快取計算結果，依賴改變才重算。差別：Vue <strong>自動追蹤</strong>依賴，不用手動寫依賴陣列。</p>
+
+<h3>④ watch / watchEffect — 副作用</h3>
+
+<div class="cg">
+<div class="box vs">
+  <div class="lang">Vue 3</div>
+<pre><span class="c">// watch：明確指定監聽對象</span>
+<span class="f">watch</span>(<span class="v">selectedSessions</span>, (<span class="v">newVal</span>) =&gt; {
+  <span class="c">// selectedSessions 改變時執行</span>
+  <span class="f">localStorage</span>.<span class="f">setItem</span>(<span class="s">'sessions'</span>, <span class="t">JSON</span>.<span class="f">stringify</span>(<span class="v">newVal</span>))
+})
+
+<span class="c">// watchEffect：自動追蹤，一跑就追蹤</span>
+<span class="f">watchEffect</span>(() =&gt; {
+  <span class="f">console</span>.<span class="f">log</span>(<span class="v">count</span>.value)  <span class="c">// 自動追蹤 count</span>
+})</pre>
+</div>
+<div class="box rs">
+  <div class="lang">React 對應</div>
+<pre><span class="c">// useEffect 等價</span>
+<span class="f">useEffect</span>(() =&gt; {
+  <span class="f">localStorage</span>.<span class="f">setItem</span>(<span class="s">'sessions'</span>,
+    <span class="t">JSON</span>.<span class="f">stringify</span>(<span class="v">selectedSessions</span>))
+}, [<span class="v">selectedSessions</span>])   <span class="c">// 手動列依賴</span></pre>
+</div>
+</div>
+
+<div class="note">
+  <b>這份作業的原則：</b> 只有真正的 side effect（localStorage、API call）才用 <code>watch</code>。能用 <code>computed</code> 表達的值一律用 <code>computed</code>，這是評分明確要求。
+</div>
+
+<h3>⑤ v-model 和 defineModel — 雙向綁定（評分重點！）</h3>
+
+<p>Vue 最有特色的設計。評分標準特別點名 <code>defineModel</code>（Vue 3.4+ 新語法）。</p>
+
+<div class="cg">
+<div class="box vs">
+  <div class="lang">Vue 3 — 父元件</div>
+<pre><span class="c">&lt;!-- 父用 v-model 傳雙向綁定 --&gt;</span>
+<span class="k">&lt;AttendeeForm</span>
+  v-model:fullName=<span class="s">"form.fullName"</span>
+  v-model:email=<span class="s">"form.email"</span>
+<span class="k">/&gt;</span></pre>
+</div>
+<div class="box rs">
+  <div class="lang">React — 父元件</div>
+<pre><span class="c">// React 沒有 v-model，手動傳 value + setter</span>
+<span class="k">&lt;AttendeeForm</span>
+  fullName={<span class="v">form</span>.fullName}
+  onFullNameChange={<span class="v">v</span> =&gt; <span class="f">setForm</span>({...<span class="v">form</span>, fullName:<span class="v">v</span>})}
+  email={<span class="v">form</span>.email}
+  onEmailChange={<span class="v">v</span> =&gt; <span class="f">setForm</span>({...<span class="v">form</span>, email:<span class="v">v</span>})}
+<span class="k">/&gt;</span></pre>
+</div>
+</div>
+
+<div class="cg">
+<div class="box vs">
+  <div class="lang">Vue 3 — 子元件（defineModel）</div>
+<pre><span class="k">&lt;script</span> setup<span class="k">&gt;</span>
+<span class="c">// defineModel 一行搞定 props + emit</span>
+<span class="k">const</span> <span class="v">fullName</span> = <span class="f">defineModel</span>(<span class="s">'fullName'</span>)
+<span class="k">const</span> <span class="v">email</span> = <span class="f">defineModel</span>(<span class="s">'email'</span>)
+<span class="k">&lt;/script&gt;</span>
+
+<span class="k">&lt;template&gt;</span>
+  <span class="k">&lt;q-input</span> v-model=<span class="s">"fullName"</span> label=<span class="s">"Full Name"</span> <span class="k">/&gt;</span>
+  <span class="k">&lt;q-input</span> v-model=<span class="s">"email"</span> label=<span class="s">"Email"</span> <span class="k">/&gt;</span>
+<span class="k">&lt;/template&gt;</span></pre>
+</div>
+<div class="box rs">
+  <div class="lang">React — 子元件</div>
+<pre><span class="k">function</span> <span class="f">AttendeeForm</span>({
+  fullName, onFullNameChange, email, onEmailChange
+}) {
+  <span class="k">return</span> (<span class="k">&lt;&gt;</span>
+    <span class="k">&lt;input</span> value={<span class="v">fullName</span>}
+      onChange={<span class="v">e</span> =&gt; <span class="f">onFullNameChange</span>(<span class="v">e</span>.target.value)} <span class="k">/&gt;</span>
+    <span class="k">&lt;input</span> value={<span class="v">email</span>}
+      onChange={<span class="v">e</span> =&gt; <span class="f">onEmailChange</span>(<span class="v">e</span>.target.value)} <span class="k">/&gt;</span>
+  <span class="k">&lt;/&gt;</span>)
+}</pre>
+</div>
+</div>
+
+<p><code>defineModel</code> 本質：自動建立一個 writable computed ref，讀時從 props 讀，寫時 emit update 事件。你直接像操作 <code>ref</code> 一樣操作它，Vue 自動處理與父元件的同步。</p>
+
+<h3>⑥ Template 指令 vs JSX</h3>
+
+<table>
+  <thead><tr><th>Vue 指令</th><th>React 對應</th><th>說明</th></tr></thead>
+  <tbody>
+    <tr><td><code>v-if="cond"</code></td><td><code>{cond &amp;&amp; &lt;div&gt;}</code></td><td>條件渲染</td></tr>
+    <tr><td><code>v-else-if / v-else</code></td><td><code>else if / else</code> in JS</td><td>緊接在 v-if 後面</td></tr>
+    <tr><td><code>v-for="x in list" :key="x.id"</code></td><td><code>{list.map(x =&gt; &lt;... key={x.id}&gt;)}</code></td><td>列表渲染</td></tr>
+    <tr><td><code>:prop="value"</code></td><td><code>prop={value}</code></td><td>動態 prop，<code>:</code> 是 v-bind 縮寫</td></tr>
+    <tr><td><code>@click="fn"</code></td><td><code>onClick={fn}</code></td><td>事件，<code>@</code> 是 v-on 縮寫</td></tr>
+    <tr><td><code>:class="{ active: ok }"</code></td><td><code>className={ok ? 'active' : ''}</code></td><td>動態 class</td></tr>
+    <tr><td><code>:disabled="isFull"</code></td><td><code>disabled={isFull}</code></td><td>動態屬性</td></tr>
+  </tbody>
+</table>
+
+<pre><span class="c">&lt;!-- 實際範例：Session 卡片列表 --&gt;</span>
+<span class="k">&lt;div</span> v-for=<span class="s">"session in sessions"</span> :key=<span class="s">"session.id"</span><span class="k">&gt;</span>
+  <span class="k">&lt;session-card</span>
+    :session=<span class="s">"session"</span>
+    :disabled=<span class="s">"session.registered >= session.capacity"</span>
+    :selected=<span class="s">"selectedSessionIds.includes(session.id)"</span>
+    @toggle=<span class="s">"toggleSession(session.id)"</span>
+  <span class="k">/&gt;</span>
+<span class="k">&lt;/div&gt;</span></pre>
+
+<h3>⑦ defineProps 和 defineEmits</h3>
+
+<div class="cg">
+<div class="box vs">
+  <div class="lang">Vue 3</div>
+<pre><span class="k">&lt;script</span> setup<span class="k">&gt;</span>
+<span class="c">// 宣告 props（不用 import，macro）</span>
+<span class="k">const</span> <span class="v">props</span> = <span class="f">defineProps</span>({
+  session: <span class="t">Object</span>,
+  selected: <span class="t">Boolean</span>,
+  disabled: <span class="t">Boolean</span>,
+})
+<span class="c">// 宣告可以 emit 的事件</span>
+<span class="k">const</span> <span class="v">emit</span> = <span class="f">defineEmits</span>([<span class="s">'toggle'</span>])
+
+<span class="c">// 使用：</span>
+<span class="v">emit</span>(<span class="s">'toggle'</span>)
+<span class="k">&lt;/script&gt;</span></pre>
+</div>
+<div class="box rs">
+  <div class="lang">React 對應</div>
+<pre><span class="c">// React 沒有 defineProps / defineEmits</span>
+<span class="c">// 直接解構 props，callback 就是 onToggle</span>
+<span class="k">function</span> <span class="f">SessionCard</span>({ session, selected, disabled, onToggle }) {
+  <span class="k">return</span> (
+    <span class="k">&lt;div</span> onClick={<span class="v">disabled</span> ? undefined : <span class="v">onToggle</span>}<span class="k">&gt;</span>
+      ...
+    <span class="k">&lt;/div&gt;</span>
+  )
+}</pre>
+</div>
+</div>
+
+<div class="rb">
+  <b>React 開發者注意：</b> <code>defineProps</code> 和 <code>defineEmits</code> 是 Vue SFC <code>&lt;script setup&gt;</code> 裡的 <strong>compiler macro</strong>——不需要 import，Vue compiler 在編譯時自動處理。不在 <code>&lt;script setup&gt;</code> 裡就沒有這些東西。
+</div>
+</section>
+
+<!-- ══════════════════════════════════════ S5 ══ -->
+<section class="sec" id="s5">
+<h2><span class="n">05</span> Composables — Vue 的 Custom Hook</h2>
+
+<p>Composable 就是 Vue 的 Custom Hook——一個純 JS 函式，裡面可以用 <code>ref</code>、<code>computed</code>、<code>watch</code>，把邏輯從組件抽出來。評分第一條就是「Composable extraction」。</p>
+
+<div class="cg">
+<div class="box vs">
+  <div class="lang">Vue 3 — Composable</div>
+<pre><span class="file">composables/useConflicts.js</span><span class="c">// 慣例以 use 開頭</span>
+<span class="k">import</span> { computed } <span class="k">from</span> <span class="s">'vue'</span>
+
+<span class="k">export function</span> <span class="f">useConflicts</span>(<span class="v">selectedIds</span>, <span class="v">allSessions</span>) {
+  <span class="c">/**
+   * 每個 session 是否與已選清單有時間衝突
+   * @returns {ComputedRef&lt;Record&lt;string, Session|null&gt;&gt;}
+   */</span>
+  <span class="k">const</span> <span class="v">conflictMap</span> = <span class="f">computed</span>(() =&gt; {
+    <span class="k">const</span> <span class="v">selected</span> = <span class="v">selectedIds</span>.value
+      .<span class="f">map</span>(<span class="v">id</span> =&gt; <span class="v">allSessions</span>.<span class="f">find</span>(<span class="v">s</span> =&gt; <span class="v">s</span>.id === <span class="v">id</span>))
+      .<span class="f">filter</span>(<span class="t">Boolean</span>)
+    <span class="k">const</span> <span class="v">map</span> = {}
+    <span class="k">for</span> (<span class="k">const</span> <span class="v">s</span> <span class="k">of</span> <span class="v">allSessions</span>) {
+      <span class="v">map</span>[<span class="v">s</span>.id] = <span class="v">selected</span>.<span class="f">find</span>(
+        <span class="v">sel</span> =&gt; <span class="v">sel</span>.id !== <span class="v">s</span>.id &amp;&amp; <span class="f">hasTimeOverlap</span>(<span class="v">sel</span>.date, <span class="v">sel</span>.endDate, <span class="v">s</span>.date, <span class="v">s</span>.endDate)
+      ) || <span class="k">null</span>
+    }
+    <span class="k">return</span> <span class="v">map</span>
+  })
+
+  <span class="k">return</span> { <span class="v">conflictMap</span> }
+}
+
+<span class="k">export function</span> <span class="f">hasTimeOverlap</span>(<span class="v">s1</span>, <span class="v">e1</span>, <span class="v">s2</span>, <span class="v">e2</span>) {
+  <span class="k">return new</span> <span class="t">Date</span>(<span class="v">s1</span>) &lt; <span class="k">new</span> <span class="t">Date</span>(<span class="v">e2</span>) &amp;&amp;
+         <span class="k">new</span> <span class="t">Date</span>(<span class="v">s2</span>) &lt; <span class="k">new</span> <span class="t">Date</span>(<span class="v">e1</span>)
+}</pre>
+</div>
+<div class="box rs">
+  <div class="lang">React Custom Hook 對應</div>
+<pre><span class="file">hooks/useConflicts.js</span><span class="k">import</span> { useMemo } <span class="k">from</span> <span class="s">'react'</span>
+
+<span class="k">export function</span> <span class="f">useConflicts</span>(<span class="v">selectedIds</span>, <span class="v">allSessions</span>) {
+  <span class="k">const</span> <span class="v">conflictMap</span> = <span class="f">useMemo</span>(() =&gt; {
+    <span class="k">const</span> <span class="v">selected</span> = <span class="v">selectedIds</span>
+      .<span class="f">map</span>(<span class="v">id</span> =&gt; <span class="v">allSessions</span>.<span class="f">find</span>(<span class="v">s</span> =&gt; <span class="v">s</span>.id === <span class="v">id</span>))
+      .<span class="f">filter</span>(<span class="t">Boolean</span>)
+    <span class="k">const</span> <span class="v">map</span> = {}
+    <span class="k">for</span> (<span class="k">const</span> <span class="v">s</span> <span class="k">of</span> <span class="v">allSessions</span>) {
+      <span class="v">map</span>[<span class="v">s</span>.id] = <span class="v">selected</span>.<span class="f">find</span>(
+        <span class="v">sel</span> =&gt; <span class="v">sel</span>.id !== <span class="v">s</span>.id &amp;&amp; <span class="f">hasTimeOverlap</span>(<span class="v">sel</span>.date, <span class="v">sel</span>.endDate, <span class="v">s</span>.date, <span class="v">s</span>.endDate)
+      ) || <span class="k">null</span>
+    }
+    <span class="k">return</span> <span class="v">map</span>
+  }, [<span class="v">selectedIds</span>, <span class="v">allSessions</span>])
+  <span class="k">return</span> { <span class="v">conflictMap</span> }
+}
+
+<span class="k">export function</span> <span class="f">hasTimeOverlap</span>(<span class="v">s1</span>, <span class="v">e1</span>, <span class="v">s2</span>, <span class="v">e2</span>) {
+  <span class="k">return new</span> <span class="t">Date</span>(<span class="v">s1</span>) &lt; <span class="k">new</span> <span class="t">Date</span>(<span class="v">e2</span>) &amp;&amp;
+         <span class="k">new</span> <span class="t">Date</span>(<span class="v">s2</span>) &lt; <span class="k">new</span> <span class="t">Date</span>(<span class="v">e1</span>)
+}</pre>
+</div>
+</div>
+
+<p>結構幾乎一模一樣。差別：Vue 的 <code>selectedIds</code> 是 <code>ref</code>，所以在 computed 裡要 <code>.value</code>；React 直接是陣列。</p>
+</section>
+
+<!-- ══════════════════════════════════════ S6 ══ -->
+<section class="sec" id="s6">
+<h2><span class="n">06</span> 跨步驟狀態管理 — provide / inject</h2>
+
+<p>4 個步驟需要共用一份資料。推薦做法：在 <code>IndexPage.vue</code> 建立狀態，用 <code>provide</code> 注入，子元件用 <code>inject</code> 取得。</p>
+
+<div class="cg">
+<div class="box vs">
+  <div class="lang">Vue 3 — provide（IndexPage.vue）</div>
+<pre><span class="k">&lt;script</span> setup<span class="k">&gt;</span>
+<span class="k">import</span> { provide, reactive, ref } <span class="k">from</span> <span class="s">'vue'</span>
+<span class="k">import</span> { <span class="v">sessions</span> } <span class="k">from</span> <span class="s">'src/mocks/sessions.js'</span>
+<span class="k">import</span> { <span class="v">addons</span> } <span class="k">from</span> <span class="s">'src/mocks/addons.js'</span>
+<span class="k">import</span> { <span class="v">event</span> } <span class="k">from</span> <span class="s">'src/mocks/event.js'</span>
+
+<span class="k">const</span> <span class="v">attendee</span> = <span class="f">reactive</span>({
+  fullName: <span class="s">''</span>, email: <span class="s">''</span>, phone: <span class="s">''</span>,
+  company: <span class="s">''</span>, jobTitle: <span class="s">''</span>, shippingAddress: <span class="s">''</span>,
+  ticketType: <span class="s">'general'</span>,
+})
+<span class="k">const</span> <span class="v">selectedSessionIds</span> = <span class="f">ref</span>([])
+<span class="k">const</span> <span class="v">selectedAddons</span>    = <span class="f">ref</span>([])
+<span class="c">// currentStep 也要 provide：Step 4 submit 失敗時要跳回錯誤步驟</span>
+<span class="k">const</span> <span class="v">currentStep</span>       = <span class="f">ref</span>(<span class="n2">1</span>)
+
+<span class="c">// 驗證結果同樣 provide 出去，讓 q-step :error 直接消費</span>
+<span class="k">const</span> { <span class="v">step1Errors</span>, <span class="v">step2Errors</span>, <span class="v">stepsWithErrors</span>, <span class="v">hasErrors</span> }
+  = <span class="f">useValidation</span>(<span class="v">attendee</span>, <span class="v">selectedSessionIds</span>, <span class="v">selectedAddons</span>, <span class="v">sessions</span>)
+
+<span class="f">provide</span>(<span class="s">'registration'</span>, {
+  <span class="v">attendee</span>, <span class="v">selectedSessionIds</span>, <span class="v">selectedAddons</span>,
+  <span class="v">allSessions</span>: <span class="v">sessions</span>,
+  <span class="v">allAddons</span>: <span class="v">addons</span>,
+  <span class="v">ticketTypes</span>: <span class="v">event</span>.ticketTypes,
+  <span class="v">currentStep</span>,
+  <span class="v">step1Errors</span>, <span class="v">step2Errors</span>, <span class="v">stepsWithErrors</span>, <span class="v">hasErrors</span>,
+})
+<span class="k">&lt;/script&gt;</span></pre>
+</div>
+<div class="box rs">
+  <div class="lang">React Context 對應</div>
+<pre><span class="k">const</span> <span class="v">RegCtx</span> = <span class="f">createContext</span>(<span class="k">null</span>)
+
+<span class="k">function</span> <span class="f">App</span>() {
+  <span class="k">const</span> [<span class="v">attendee</span>, <span class="v">setAttendee</span>] = <span class="f">useState</span>({...})
+  <span class="k">const</span> [<span class="v">sessionIds</span>, <span class="v">setSessionIds</span>] = <span class="f">useState</span>([])
+  <span class="k">const</span> [<span class="v">addons</span>, <span class="v">setAddons</span>] = <span class="f">useState</span>([])
+  <span class="k">return</span> (
+    <span class="k">&lt;RegCtx.Provider</span> value={{
+      <span class="v">attendee</span>, <span class="v">setAttendee</span>,
+      <span class="v">sessionIds</span>, <span class="v">setSessionIds</span>,
+      <span class="v">addons</span>, <span class="v">setAddons</span>,
+    }}<span class="k">&gt;</span>
+      <span class="k">&lt;Steps /&gt;</span>
+    <span class="k">&lt;/RegCtx.Provider&gt;</span>
+  )
+}</pre>
+</div>
+</div>
+
+<div class="cg">
+<div class="box vs">
+  <div class="lang">Vue 3 — inject（任意子組件）</div>
+<pre><span class="k">&lt;script</span> setup<span class="k">&gt;</span>
+<span class="k">import</span> { inject } <span class="k">from</span> <span class="s">'vue'</span>
+
+<span class="k">const</span> { <span class="v">attendee</span>, <span class="v">selectedSessionIds</span>, <span class="v">allSessions</span> }
+  = <span class="f">inject</span>(<span class="s">'registration'</span>)
+<span class="k">&lt;/script&gt;</span></pre>
+</div>
+<div class="box rs">
+  <div class="lang">React</div>
+<pre><span class="k">import</span> { useContext } <span class="k">from</span> <span class="s">'react'</span>
+
+<span class="k">const</span> { <span class="v">attendee</span>, <span class="v">setAttendee</span>, <span class="v">sessionIds</span> }
+  = <span class="f">useContext</span>(<span class="v">RegCtx</span>)</pre>
+</div>
+</div>
+
+<div class="tip">
+  <b>進階做法（更乾淨）：</b> 把 key 改成 Symbol 並封裝成 composable，避免 magic string：<br>
+  <code>export const REGISTRATION_KEY = Symbol('registration')</code><br>
+  <code>export const useRegistration = () => inject(REGISTRATION_KEY)</code>
+</div>
+</section>
+
+<!-- ══════════════════════════════════════ S7 ══ -->
+<section class="sec" id="s7">
+<h2><span class="n">07</span> Step 1 — Attendee Info</h2>
+
+<pre><span class="file">components/steps/StepAttendeeInfo.vue</span><span class="k">&lt;script</span> setup<span class="k">&gt;</span>
+<span class="k">import</span> { inject, computed } <span class="k">from</span> <span class="s">'vue'</span>
+
+<span class="k">const</span> { <span class="v">attendee</span>, <span class="v">selectedAddons</span>, <span class="v">ticketTypes</span> }
+  = <span class="f">inject</span>(<span class="s">'registration'</span>)
+
+<span class="c">// Shipping Address 條件必填：有選 merchandise 才 required</span>
+<span class="k">const</span> <span class="v">hasMerchandise</span> = <span class="f">computed</span>(() =&gt;
+  <span class="v">selectedAddons</span>.value.<span class="f">some</span>(<span class="v">a</span> =&gt; <span class="v">a</span>.category === <span class="s">'merchandise'</span>)
+)
+<span class="k">const</span> <span class="v">shippingRules</span> = <span class="f">computed</span>(() =&gt;
+  <span class="v">hasMerchandise</span>.value
+    ? [<span class="v">v</span> =&gt; !!<span class="v">v</span>.trim() || <span class="s">'Shipping address is required'</span>]
+    : []
+)
+<span class="k">&lt;/script&gt;</span>
+
+<span class="k">&lt;template&gt;</span>
+  <span class="k">&lt;q-form&gt;</span>
+    <span class="c">&lt;!-- spec 明確：Step 1 不做 inline validation，全部交給 Step 4 submit 時統一驗證
+         所以這裡不加 lazy-rules，也不加 :rules --&gt;</span>
+    <span class="k">&lt;q-input</span> v-model=<span class="s">"attendee.fullName"</span> label=<span class="s">"Full Name *"</span> <span class="k">/&gt;</span>
+    <span class="k">&lt;q-input</span> v-model=<span class="s">"attendee.email"</span>    label=<span class="s">"Email *"</span> type=<span class="s">"email"</span> <span class="k">/&gt;</span>
+    <span class="k">&lt;q-input</span> v-model=<span class="s">"attendee.phone"</span>    label=<span class="s">"Phone *"</span> type=<span class="s">"tel"</span> <span class="k">/&gt;</span>
+    <span class="k">&lt;q-input</span> v-model=<span class="s">"attendee.company"</span>   label=<span class="s">"Company *"</span> <span class="k">/&gt;</span>
+    <span class="k">&lt;q-input</span> v-model=<span class="s">"attendee.jobTitle"</span>  label=<span class="s">"Job Title *"</span> <span class="k">/&gt;</span>
+    <span class="k">&lt;q-input</span> v-model=<span class="s">"attendee.shippingAddress"</span>
+      :label=<span class="s">`Shipping Address${hasMerchandise ? ' *' : ' (optional)'}`</span> <span class="k">/&gt;</span>
+
+    <span class="c">&lt;!-- 票種卡片 --&gt;</span>
+    <span class="k">&lt;div</span> class=<span class="s">"row q-gutter-md"</span><span class="k">&gt;</span>
+      <span class="k">&lt;ticket-card</span>
+        v-for=<span class="s">"ticket in ticketTypes"</span> :key=<span class="s">"ticket.id"</span>
+        :ticket=<span class="s">"ticket"</span>
+        :selected=<span class="s">"attendee.ticketType === ticket.id"</span>
+        @select=<span class="s">"attendee.ticketType = ticket.id"</span>
+      <span class="k">/&gt;</span>
+    <span class="k">&lt;/div&gt;</span>
+  <span class="k">&lt;/q-form&gt;</span>
+<span class="k">&lt;/template&gt;</span></pre>
+
+<div class="note">
+  <b>關鍵：</b> <code>attendee</code> 是從 <code>inject</code> 拿到的 <code>reactive</code> 物件。在 template 裡直接 <code>v-model="attendee.fullName"</code> 就能雙向綁定——<code>reactive</code> 物件的 property 不需要 <code>.value</code>（只有 <code>ref</code> 才需要）。因為 <code>reactive</code> 是一個 Proxy 物件，讀寫 property 直接被 Vue 追蹤。
+</div>
+</section>
+
+<!-- ══════════════════════════════════════ S8 ══ -->
+<section class="sec" id="s8">
+<h2><span class="n">08</span> Step 2 — Session Selection</h2>
+
+<h3>按日期分組</h3>
+<pre><span class="c">// sessions 是 flat array，要按 date 分組顯示</span>
+<span class="k">const</span> <span class="v">sessionsByDate</span> = <span class="f">computed</span>(() =&gt; {
+  <span class="k">const</span> <span class="v">map</span> = {}
+  <span class="k">for</span> (<span class="k">const</span> <span class="v">s</span> <span class="k">of</span> <span class="v">allSessions</span>) {
+    <span class="k">const</span> <span class="v">day</span> = <span class="v">s</span>.date.<span class="f">slice</span>(<span class="n2">0</span>, <span class="n2">10</span>)   <span class="c">// '2028-11-15'</span>
+    ;(<span class="v">map</span>[<span class="v">day</span>] ||= []).<span class="f">push</span>(<span class="v">s</span>)
+  }
+  <span class="k">return</span> <span class="t">Object</span>.<span class="f">entries</span>(<span class="v">map</span>).<span class="f">sort</span>(([<span class="v">a</span>], [<span class="v">b</span>]) =&gt; <span class="v">a</span> &gt; <span class="v">b</span> ? <span class="n2">1</span> : -<span class="n2">1</span>)
+  <span class="c">// 結果：[['2028-11-15', [...]], ['2028-11-16', [...]]]</span>
+})</pre>
+
+<pre><span class="c">&lt;!-- template：用 v-for 迭代每一天 --&gt;</span>
+<span class="k">&lt;div</span> v-for=<span class="s">"[date, daySessions] in sessionsByDate"</span> :key=<span class="s">"date"</span><span class="k">&gt;</span>
+  <span class="k">&lt;h3&gt;</span>{{ formatDate(date) }}<span class="k">&lt;/h3&gt;</span>
+  <span class="k">&lt;session-card</span>
+    v-for=<span class="s">"session in daySessions"</span> :key=<span class="s">"session.id"</span>
+    :session=<span class="s">"session"</span>
+    :disabled=<span class="s">"session.registered >= session.capacity"</span>
+    :selected=<span class="s">"selectedSessionIds.includes(session.id)"</span>
+    @toggle=<span class="s">"toggleSession(session.id)"</span>
+  <span class="k">/&gt;</span>
+<span class="k">&lt;/div&gt;</span></pre>
+
+<h3>時間衝突偵測算法</h3>
+<pre><span class="c">// 兩個時段重疊條件：A 開始 &lt; B 結束 且 B 開始 &lt; A 結束
+// 這個算法叫 Overlap Interval，任何語言都通用</span>
+<span class="k">export function</span> <span class="f">hasTimeOverlap</span>(<span class="v">s1</span>, <span class="v">e1</span>, <span class="v">s2</span>, <span class="v">e2</span>) {
+  <span class="k">return new</span> <span class="t">Date</span>(<span class="v">s1</span>) &lt; <span class="k">new</span> <span class="t">Date</span>(<span class="v">e2</span>) &amp;&amp;
+         <span class="k">new</span> <span class="t">Date</span>(<span class="v">s2</span>) &lt; <span class="k">new</span> <span class="t">Date</span>(<span class="v">e1</span>)
+}</pre>
+
+<div class="warn">
+  <b>Session vs Workshop 衝突規則不同！</b><br>
+  <b>Session 衝突</b>（Step 2）：允許選，但 submit 時才報錯，錯誤高亮 Step 2。<br>
+  <b>Workshop 衝突</b>（Step 3）：<strong>兩段防護</strong>——<br>
+  &nbsp;&nbsp;① <b>新選</b>一個會撞到已選 session 的 workshop → 即時 <code>disabled</code>，擋住不讓選。<br>
+  &nbsp;&nbsp;② 一個<b>已選</b>的 workshop，使用者事後回 Step 2 加了會撞到的 session → 不能事後 disabled（已在訂單裡），改成標紅 + submit 時驗證擋下（Step 3 錯誤），提示使用者移除。<br>
+  關鍵：<code>disabled</code> 只防「新選」；「已選後才撞到」一定要 submit 驗證兜底。檔案：<code>useConflicts.js</code>（<code>workshopConflictsWithSessions</code> 餵 disabled、<code>conflictingWorkshopIds</code> 餵驗證）+ <code>AddonItem.vue</code>（<code>:disabled="isDisabled &amp;&amp; !isSelected"</code>，永遠允許移除）。
+</div>
+
+<h3>SessionCard 組件</h3>
+<pre><span class="file">components/shared/SessionCard.vue</span><span class="k">&lt;script</span> setup<span class="k">&gt;</span>
+<span class="k">import</span> { computed } <span class="k">from</span> <span class="s">'vue'</span>
+
+<span class="k">import</span> { <span class="f">formatTimeRange</span> } <span class="k">from</span> <span class="s">'src/utils/format.js'</span>
+
+<span class="k">const</span> <span class="v">props</span> = <span class="f">defineProps</span>({
+  session: <span class="t">Object</span>,
+  selected: <span class="t">Boolean</span>,
+  disabled: <span class="t">Boolean</span>,
+})
+<span class="k">const</span> <span class="v">emit</span> = <span class="f">defineEmits</span>([<span class="s">'toggle'</span>])
+
+<span class="k">const</span> <span class="v">remaining</span> = <span class="f">computed</span>(() =&gt;
+  <span class="v">props</span>.session.capacity - <span class="v">props</span>.session.registered
+)
+<span class="k">&lt;/script&gt;</span>
+
+<span class="k">&lt;template&gt;</span>
+  <span class="k">&lt;q-card</span>
+    clickable
+    :class=<span class="s">"[
+      selected ? 'border-brand-emphasis bg-brand-muted-rest' : 'border-neutral-muted',
+      disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+    ]"</span>
+    @click=<span class="s">"!disabled &amp;&amp; emit('toggle')"</span>
+  <span class="k">&gt;</span>
+    <span class="k">&lt;q-card-section&gt;</span>
+      <span class="k">&lt;div</span> class=<span class="s">"text-h6 text-neutral"</span><span class="k">&gt;</span>{{ session.title }}<span class="k">&lt;/div&gt;</span>
+      <span class="k">&lt;div</span> class=<span class="s">"text-neutral-muted text-caption"</span><span class="k">&gt;</span>
+        {{ session.speaker }} · {{ session.speakerTitle }}
+      <span class="k">&lt;/div&gt;</span>
+      <span class="c">&lt;!-- README 要求顯示 time range --&gt;</span>
+      <span class="k">&lt;div</span> class=<span class="s">"text-neutral-muted text-caption"</span><span class="k">&gt;</span>
+        {{ formatTimeRange(session.date, session.endDate) }}
+      <span class="k">&lt;/div&gt;</span>
+      <span class="k">&lt;q-badge</span> :label=<span class="s">"session.track"</span> class=<span class="s">"bg-brand-emphasis-rest text-inverse"</span> <span class="k">/&gt;</span>
+      <span class="k">&lt;div</span> v-if=<span class="s">"disabled"</span> class=<span class="s">"text-danger text-caption"</span><span class="k">&gt;</span>FULL<span class="k">&lt;/div&gt;</span>
+      <span class="k">&lt;div</span> v-else class=<span class="s">"text-neutral-muted text-caption"</span><span class="k">&gt;</span>
+        {{ remaining }} spots left
+      <span class="k">&lt;/div&gt;</span>
+    <span class="k">&lt;/q-card-section&gt;</span>
+  <span class="k">&lt;/q-card&gt;</span>
+<span class="k">&lt;/template&gt;</span></pre>
+</section>
+
+<!-- ══════════════════════════════════════ S9 ══ -->
+<section class="sec" id="s9">
+<h2><span class="n">09</span> Step 3 — Add-ons</h2>
+
+<h3>資料分組</h3>
+<pre><span class="k">const</span> { <span class="v">allAddons</span>, <span class="v">selectedSessionIds</span>, <span class="v">allSessions</span>, <span class="v">attendee</span>, <span class="v">selectedAddons</span> }
+  = <span class="f">inject</span>(<span class="s">'registration'</span>)
+
+<span class="c">// 按 category 分三組</span>
+<span class="k">const</span> <span class="v">workshops</span>    = <span class="f">computed</span>(() =&gt; <span class="v">allAddons</span>.<span class="f">filter</span>(<span class="v">a</span> =&gt; <span class="v">a</span>.category === <span class="s">'workshop'</span>))
+<span class="k">const</span> <span class="v">meals</span>        = <span class="f">computed</span>(() =&gt; <span class="v">allAddons</span>.<span class="f">filter</span>(<span class="v">a</span> =&gt; <span class="v">a</span>.category === <span class="s">'meal'</span>))
+<span class="k">const</span> <span class="v">merchandise</span>  = <span class="f">computed</span>(() =&gt; <span class="v">allAddons</span>.<span class="f">filter</span>(<span class="v">a</span> =&gt; <span class="v">a</span>.category === <span class="s">'merchandise'</span>))</pre>
+
+<h3>Workshop 即時衝突偵測（disabled）</h3>
+<pre><span class="k">import</span> { <span class="f">hasTimeOverlap</span> } <span class="k">from</span> <span class="s">'src/composables/useConflicts.js'</span>
+
+<span class="k">const</span> <span class="v">selectedSessionObjs</span> = <span class="f">computed</span>(() =&gt;
+  <span class="v">selectedSessionIds</span>.value
+    .<span class="f">map</span>(<span class="v">id</span> =&gt; <span class="v">allSessions</span>.<span class="f">find</span>(<span class="v">s</span> =&gt; <span class="v">s</span>.id === <span class="v">id</span>))
+    .<span class="f">filter</span>(<span class="t">Boolean</span>)
+)
+
+<span class="c">// 每個 workshop 是否不可選（已滿 或 時間衝突）</span>
+<span class="k">const</span> <span class="v">workshopDisabled</span> = <span class="f">computed</span>(() =&gt; {
+  <span class="k">const</span> <span class="v">map</span> = {}
+  <span class="k">for</span> (<span class="k">const</span> <span class="v">ws</span> <span class="k">of</span> <span class="v">workshops</span>.value) {
+    <span class="v">map</span>[<span class="v">ws</span>.id] =
+      <span class="v">ws</span>.registered &gt;= <span class="v">ws</span>.capacity ||
+      <span class="v">selectedSessionObjs</span>.value.<span class="f">some</span>(<span class="v">s</span> =&gt; <span class="f">hasTimeOverlap</span>(<span class="v">s</span>.date, <span class="v">s</span>.endDate, <span class="v">ws</span>.date, <span class="v">ws</span>.endDate))
+  }
+  <span class="k">return</span> <span class="v">map</span>
+})</pre>
+
+<h3>Merchandise 選擇狀態（含尺寸 + 數量 + maxQuantity 限制）</h3>
+<pre><span class="c">/**
+ * 切換 addon 的選擇狀態（加入或移除）
+ * @param {Object} addon
+ * @param {{ size?: string, quantity?: number }} options
+ */</span>
+<span class="k">function</span> <span class="f">toggleAddon</span>(<span class="v">addon</span>, { <span class="v">size</span> = <span class="k">null</span>, <span class="v">quantity</span> = <span class="n2">1</span> } = {}) {
+  <span class="k">const</span> <span class="v">idx</span> = <span class="v">selectedAddons</span>.value.<span class="f">findIndex</span>(<span class="v">a</span> =&gt; <span class="v">a</span>.id === <span class="v">addon</span>.id)
+  <span class="k">if</span> (<span class="v">idx</span> &gt;= <span class="n2">0</span>) {
+    <span class="v">selectedAddons</span>.value.<span class="f">splice</span>(<span class="v">idx</span>, <span class="n2">1</span>)
+  } <span class="k">else</span> {
+    <span class="v">selectedAddons</span>.value.<span class="f">push</span>({ ...<span class="v">addon</span>, <span class="v">size</span>, <span class="v">quantity</span> })
+  }
+}
+
+<span class="c">/**
+ * 更新已選 merchandise 的數量，不得超過 maxQuantity
+ * @param {string} addonId
+ * @param {number} newQty
+ */</span>
+<span class="k">function</span> <span class="f">updateQuantity</span>(<span class="v">addonId</span>, <span class="v">newQty</span>) {
+  <span class="k">const</span> <span class="v">item</span> = <span class="v">selectedAddons</span>.value.<span class="f">find</span>(<span class="v">a</span> =&gt; <span class="v">a</span>.id === <span class="v">addonId</span>)
+  <span class="k">if</span> (!<span class="v">item</span>) <span class="k">return</span>
+  <span class="c">// 夾在 1 ~ maxQuantity 之間</span>
+  <span class="v">item</span>.quantity = <span class="t">Math</span>.<span class="f">min</span>(<span class="t">Math</span>.<span class="f">max</span>(<span class="n2">1</span>, <span class="v">newQty</span>), <span class="v">item</span>.maxQuantity ?? <span class="t">Infinity</span>)
+}</pre>
+
+<pre><span class="c">&lt;!-- template：q-input 做 number picker，:max 綁定 maxQuantity --&gt;</span>
+<span class="k">&lt;q-input</span>
+  v-if=<span class="s">"isSelected(merch.id)"</span>
+  type=<span class="s">"number"</span>
+  :model-value=<span class="s">"getSelectedQty(merch.id)"</span>
+  :min=<span class="s">"1"</span>
+  :max=<span class="s">"merch.maxQuantity"</span>
+  dense outlined
+  @update:model-value=<span class="s">"v => updateQuantity(merch.id, +v)"</span>
+<span class="k">/&gt;</span></pre>
+
+<div class="warn">
+  <b>Vue 的陣列 mutation：</b> 對 <code>ref</code> 包的陣列直接呼叫 <code>push</code>、<code>splice</code>、<code>sort</code> 等 mutating method 是合法的——Vue 攔截了這些操作並觸發更新。這跟 React 不同（React 需要建新陣列）。
+</div>
+
+<h3>Merchandise 提示橫幅</h3>
+<pre><span class="k">const</span> <span class="v">hasMerchandise</span> = <span class="f">computed</span>(() =&gt;
+  <span class="v">selectedAddons</span>.value.<span class="f">some</span>(<span class="v">a</span> =&gt; <span class="v">a</span>.category === <span class="s">'merchandise'</span>)
+)</pre>
+
+<pre><span class="c">&lt;!-- 用 Vue &lt;transition&gt; 加淡入動畫 --&gt;</span>
+<span class="k">&lt;transition</span> name=<span class="s">"fade"</span><span class="k">&gt;</span>
+  <span class="k">&lt;q-banner</span> v-if=<span class="s">"hasMerchandise"</span> class=<span class="s">"bg-info-muted-rest text-info-emphasis"</span><span class="k">&gt;</span>
+    Merchandise items will be shipped to your address one week before
+    the conference. Please ensure your shipping address in Step 1 is correct.
+  <span class="k">&lt;/q-banner&gt;</span>
+<span class="k">&lt;/transition&gt;</span></pre>
+</section>
+
+<!-- ══════════════════════════════════════ S10 ══ -->
+<section class="sec" id="s10">
+<h2><span class="n">10</span> Step 4 — Review &amp; Submit</h2>
+
+<h3>統一驗證 Composable</h3>
+<pre><span class="file">composables/useValidation.js</span><span class="k">import</span> { computed } <span class="k">from</span> <span class="s">'vue'</span>
+<span class="k">import</span> { <span class="f">hasTimeOverlap</span> } <span class="k">from</span> <span class="s">'./useConflicts.js'</span>
+
+<span class="k">export function</span> <span class="f">useValidation</span>(<span class="v">attendee</span>, <span class="v">selectedSessionIds</span>, <span class="v">selectedAddons</span>, <span class="v">allSessions</span>) {
+
+  <span class="k">const</span> <span class="v">step1Errors</span> = <span class="f">computed</span>(() =&gt; {
+    <span class="k">const</span> <span class="v">e</span> = []
+    <span class="k">if</span> (!<span class="v">attendee</span>.fullName.<span class="f">trim</span>()) <span class="v">e</span>.<span class="f">push</span>(<span class="s">'Full name is required'</span>)
+    <span class="k">if</span> (!/<span class="s">.+@.+\..+/</span>.<span class="f">test</span>(<span class="v">attendee</span>.email)) <span class="v">e</span>.<span class="f">push</span>(<span class="s">'Valid email required'</span>)
+    <span class="k">if</span> (!<span class="v">attendee</span>.phone.<span class="f">trim</span>()) <span class="v">e</span>.<span class="f">push</span>(<span class="s">'Phone is required'</span>)
+    <span class="k">if</span> (!<span class="v">attendee</span>.company.<span class="f">trim</span>()) <span class="v">e</span>.<span class="f">push</span>(<span class="s">'Company is required'</span>)
+    <span class="k">if</span> (!<span class="v">attendee</span>.jobTitle.<span class="f">trim</span>()) <span class="v">e</span>.<span class="f">push</span>(<span class="s">'Job title is required'</span>)
+    <span class="k">const</span> <span class="v">hasMerch</span> = <span class="v">selectedAddons</span>.value.<span class="f">some</span>(<span class="v">a</span> =&gt; <span class="v">a</span>.category === <span class="s">'merchandise'</span>)
+    <span class="k">if</span> (<span class="v">hasMerch</span> &amp;&amp; !<span class="v">attendee</span>.shippingAddress.<span class="f">trim</span>())
+      <span class="v">e</span>.<span class="f">push</span>(<span class="s">'Shipping address required for merchandise'</span>)
+    <span class="k">return</span> <span class="v">e</span>
+  })
+
+  <span class="k">const</span> <span class="v">step2Errors</span> = <span class="f">computed</span>(() =&gt; {
+    <span class="k">const</span> <span class="v">selected</span> = <span class="v">selectedSessionIds</span>.value
+      .<span class="f">map</span>(<span class="v">id</span> =&gt; <span class="v">allSessions</span>.<span class="f">find</span>(<span class="v">s</span> =&gt; <span class="v">s</span>.id === <span class="v">id</span>)).<span class="f">filter</span>(<span class="t">Boolean</span>)
+    <span class="k">const</span> <span class="v">conflicts</span> = []
+    <span class="k">for</span> (<span class="k">let</span> <span class="v">i</span> = <span class="n2">0</span>; <span class="v">i</span> &lt; <span class="v">selected</span>.length; <span class="v">i</span>++) {
+      <span class="k">for</span> (<span class="k">let</span> <span class="v">j</span> = <span class="v">i</span> + <span class="n2">1</span>; <span class="v">j</span> &lt; <span class="v">selected</span>.length; <span class="v">j</span>++) {
+        <span class="k">if</span> (<span class="f">hasTimeOverlap</span>(<span class="v">selected</span>[<span class="v">i</span>].date, <span class="v">selected</span>[<span class="v">i</span>].endDate, <span class="v">selected</span>[<span class="v">j</span>].date, <span class="v">selected</span>[<span class="v">j</span>].endDate))
+          <span class="v">conflicts</span>.<span class="f">push</span>(`"${<span class="v">selected</span>[<span class="v">i</span>].title}" and "${<span class="v">selected</span>[<span class="v">j</span>].title}" overlap`)
+      }
+    }
+    <span class="k">return</span> <span class="v">conflicts</span>
+  })
+
+  <span class="c">// Step 3：disabled 防不到的兩種情況，靠 submit 驗證兜底</span>
+  <span class="k">const</span> <span class="v">step3Errors</span> = <span class="f">computed</span>(() =&gt; {
+    <span class="k">const</span> <span class="v">e</span> = []
+    <span class="k">const</span> <span class="v">selected</span> = <span class="v">selectedSessionIds</span>.value
+      .<span class="f">map</span>(<span class="v">id</span> =&gt; <span class="v">allSessions</span>.<span class="f">find</span>(<span class="v">s</span> =&gt; <span class="v">s</span>.id === <span class="v">id</span>)).<span class="f">filter</span>(<span class="t">Boolean</span>)
+    <span class="c">// 已選 workshop 事後才撞到新加的 session（無法回頭 disabled）</span>
+    <span class="k">const</span> <span class="v">workshopHit</span> = <span class="v">selectedAddons</span>.value.<span class="f">some</span>(<span class="v">a</span> =&gt;
+      <span class="v">a</span>.category === <span class="s">'workshop'</span> &amp;&amp; <span class="v">selected</span>.<span class="f">some</span>(<span class="v">s</span> =&gt; <span class="f">hasTimeOverlap</span>(<span class="v">s</span>.date, <span class="v">s</span>.endDate, <span class="v">a</span>.date, <span class="v">a</span>.endDate)))
+    <span class="k">if</span> (<span class="v">workshopHit</span>) <span class="v">e</span>.<span class="f">push</span>(<span class="s">'A selected workshop conflicts with a session'</span>)
+    <span class="c">// 選了周邊但沒填 shipping（欄位在 Step 1，由 Step 3 觸發）</span>
+    <span class="k">const</span> <span class="v">hasMerch</span> = <span class="v">selectedAddons</span>.value.<span class="f">some</span>(<span class="v">a</span> =&gt; <span class="v">a</span>.category === <span class="s">'merchandise'</span>)
+    <span class="k">if</span> (<span class="v">hasMerch</span> &amp;&amp; !<span class="v">attendee</span>.shippingAddress.<span class="f">trim</span>())
+      <span class="v">e</span>.<span class="f">push</span>(<span class="s">'Shipping address required for merchandise'</span>)
+    <span class="k">return</span> <span class="v">e</span>
+  })
+
+  <span class="k">const</span> <span class="v">stepsWithErrors</span> = <span class="f">computed</span>(() =&gt; {
+    <span class="k">const</span> <span class="v">steps</span> = []
+    <span class="k">if</span> (<span class="v">step1Errors</span>.value.length) <span class="v">steps</span>.<span class="f">push</span>(<span class="n2">1</span>)
+    <span class="k">if</span> (<span class="v">step2Errors</span>.value.length) <span class="v">steps</span>.<span class="f">push</span>(<span class="n2">2</span>)
+    <span class="k">if</span> (<span class="v">step3Errors</span>.value.length) <span class="v">steps</span>.<span class="f">push</span>(<span class="n2">3</span>)
+    <span class="k">return</span> <span class="v">steps</span>
+  })
+
+  <span class="k">const</span> <span class="v">hasErrors</span> = <span class="f">computed</span>(() =&gt; <span class="v">stepsWithErrors</span>.value.length &gt; <span class="n2">0</span>)
+
+  <span class="k">return</span> { <span class="v">step1Errors</span>, <span class="v">step2Errors</span>, <span class="v">step3Errors</span>, <span class="v">stepsWithErrors</span>, <span class="v">hasErrors</span> }
+}</pre>
+
+<div class="note">
+  <b>為什麼 workshop 要驗兩次？</b> Step 3 的 <code>disabled</code> 只能擋「<strong>當下</strong>去點一個會撞的 workshop」。但使用者可以先選 workshop、<strong>再回 Step 2</strong> 加一個跟它撞的 session——這時 workshop 已在訂單裡，沒辦法事後變灰。所以 <code>step3Errors</code> 在 submit 時重算一次，把這種「事後才撞到」的情況擋下。實際碼裡這份衝突集合是 <code>useConflicts.js</code> 的 <code>conflictingWorkshopIds</code>。
+</div>
+
+<h3>Edit 按鈕（各段落跳回對應步驟）</h3>
+
+<p>README 明確要求：「each section has an 'Edit' link/button to jump back to the corresponding step」。做法很簡單——直接改 <code>currentStep</code>：</p>
+
+<pre><span class="c">&lt;!-- Step 4 Review 畫面裡，每個區塊標題旁邊放 Edit 按鈕 --&gt;</span>
+<span class="k">&lt;div</span> class=<span class="s">"row items-center justify-between"</span><span class="k">&gt;</span>
+  <span class="k">&lt;div</span> class=<span class="s">"text-h6 text-neutral"</span><span class="k">&gt;</span>Attendee Info<span class="k">&lt;/div&gt;</span>
+  <span class="k">&lt;q-btn</span> flat label=<span class="s">"Edit"</span> class=<span class="s">"text-brand"</span>
+    @click=<span class="s">"currentStep = 1"</span> <span class="k">/&gt;</span>
+<span class="k">&lt;/div&gt;</span>
+
+<span class="k">&lt;div</span> class=<span class="s">"row items-center justify-between q-mt-md"</span><span class="k">&gt;</span>
+  <span class="k">&lt;div</span> class=<span class="s">"text-h6 text-neutral"</span><span class="k">&gt;</span>Sessions<span class="k">&lt;/div&gt;</span>
+  <span class="k">&lt;q-btn</span> flat label=<span class="s">"Edit"</span> class=<span class="s">"text-brand"</span>
+    @click=<span class="s">"currentStep = 2"</span> <span class="k">/&gt;</span>
+<span class="k">&lt;/div&gt;</span>
+
+<span class="k">&lt;div</span> class=<span class="s">"row items-center justify-between q-mt-md"</span><span class="k">&gt;</span>
+  <span class="k">&lt;div</span> class=<span class="s">"text-h6 text-neutral"</span><span class="k">&gt;</span>Add-ons<span class="k">&lt;/div&gt;</span>
+  <span class="k">&lt;q-btn</span> flat label=<span class="s">"Edit"</span> class=<span class="s">"text-brand"</span>
+    @click=<span class="s">"currentStep = 3"</span> <span class="k">/&gt;</span>
+<span class="k">&lt;/div&gt;</span></pre>
+
+<p><code>currentStep</code> 是從 <code>inject('registration')</code> 拿到的 <code>ref</code>，直接賦值就能讓 <code>q-stepper</code> 跳過去。</p>
+
+<h3>Submit 邏輯</h3>
+
+<div class="warn">
+  <b>陷阱：不要 <code>:disable="hasErrors"</code>。</b> <code>hasErrors</code> 在頁面一開啟就是 <code>true</code>（所有欄位都是空的），按鈕會永遠灰掉。spec 要的是：讓用戶按 Submit → 觸發驗證 → 有錯才報錯。
+</div>
+
+<pre><span class="k">const</span> <span class="v">isSubmitting</span> = <span class="f">ref</span>(<span class="k">false</span>)
+<span class="k">const</span> <span class="v">isSubmitted</span>  = <span class="f">ref</span>(<span class="k">false</span>)
+
+<span class="c">// currentStep 由 IndexPage 的 provide 共享，這裡透過 inject 取得</span>
+<span class="k">const</span> { <span class="v">currentStep</span>, <span class="v">step1Errors</span>, <span class="v">step2Errors</span>, <span class="v">stepsWithErrors</span>, <span class="v">hasErrors</span> }
+  = <span class="f">inject</span>(<span class="s">'registration'</span>)
+
+<span class="k">async function</span> <span class="f">handleSubmit</span>() {
+  <span class="k">if</span> (<span class="v">hasErrors</span>.value) {
+    <span class="c">// 跳到第一個有錯誤的步驟，讓 q-step :error 高亮它</span>
+    <span class="v">currentStep</span>.value = <span class="v">stepsWithErrors</span>.value[<span class="n2">0</span>]
+    <span class="k">return</span>
+  }
+  <span class="v">isSubmitting</span>.value = <span class="k">true</span>
+  <span class="k">await new</span> <span class="t">Promise</span>(<span class="v">r</span> =&gt; <span class="f">setTimeout</span>(<span class="v">r</span>, <span class="n2">1500</span>))  <span class="c">// 模擬 API</span>
+  <span class="v">isSubmitting</span>.value = <span class="k">false</span>
+  <span class="v">isSubmitted</span>.value = <span class="k">true</span>
+}</pre>
+
+<pre><span class="c">&lt;!-- 提交按鈕：:loading 內建 spinner，不加 :disable --&gt;</span>
+<span class="k">&lt;q-btn</span>
+  label=<span class="s">"Submit Registration"</span>
+  :loading=<span class="s">"isSubmitting"</span>
+  class=<span class="s">"bg-brand-emphasis-rest text-inverse"</span>
+  @click=<span class="s">"handleSubmit"</span>
+<span class="k">/&gt;</span>
+
+<span class="c">&lt;!-- 送出成功後顯示確認畫面 --&gt;</span>
+<span class="k">&lt;div</span> v-if=<span class="s">"isSubmitted"</span> class=<span class="s">"text-center q-pa-xl"</span><span class="k">&gt;</span>
+  <span class="k">&lt;q-icon</span> name=<span class="s">"check_circle"</span> class=<span class="s">"text-success"</span> size=<span class="s">"64px"</span> <span class="k">/&gt;</span>
+  <span class="k">&lt;div</span> class=<span class="s">"text-h5 text-neutral q-mt-md"</span><span class="k">&gt;</span>Registration Confirmed!<span class="k">&lt;/div&gt;</span>
+<span class="k">&lt;/div&gt;</span></pre>
+</section>
+
+<!-- ══════════════════════════════════════ S11 ══ -->
+<section class="sec" id="s11">
+<h2><span class="n">11</span> 商業邏輯詳解</h2>
+
+<h3>VIP 折扣計算</h3>
+<pre><span class="file">composables/usePricing.js</span><span class="k">import</span> { computed } <span class="k">from</span> <span class="s">'vue'</span>
+<span class="k">import</span> { <span class="v">event</span> } <span class="k">from</span> <span class="s">'src/mocks/event.js'</span>
+
+<span class="k">export function</span> <span class="f">usePricing</span>(<span class="v">attendee</span>, <span class="v">selectedAddons</span>) {
+
+  <span class="k">const</span> <span class="v">isVip</span> = <span class="f">computed</span>(() =&gt; <span class="v">attendee</span>.ticketType === <span class="s">'vip'</span>)
+
+  <span class="k">const</span> <span class="v">ticketPrice</span> = <span class="f">computed</span>(() =&gt; {
+    <span class="k">const</span> <span class="v">t</span> = <span class="v">event</span>.ticketTypes.<span class="f">find</span>(<span class="v">t</span> =&gt; <span class="v">t</span>.id === <span class="v">attendee</span>.ticketType)
+    <span class="k">return</span> <span class="v">t</span>?.price ?? <span class="n2">0</span>
+  })
+
+  <span class="c">/**
+   * 計算單一 addon 的實際售價（VIP workshop 享 10% 折扣）
+   * @param {{ category: string, price: number }} addon
+   * @returns {number}
+   */</span>
+  <span class="k">function</span> <span class="f">getAddonPrice</span>(<span class="v">addon</span>) {
+    <span class="k">return</span> <span class="v">isVip</span>.value &amp;&amp; <span class="v">addon</span>.category === <span class="s">'workshop'</span>
+      ? <span class="v">addon</span>.price * <span class="n2">0.9</span>
+      : <span class="v">addon</span>.price
+  }
+
+  <span class="k">const</span> <span class="v">addonLines</span> = <span class="f">computed</span>(() =&gt;
+    <span class="v">selectedAddons</span>.value.<span class="f">map</span>(<span class="v">a</span> =&gt; ({
+      ...<span class="v">a</span>,
+      unitPrice:  <span class="f">getAddonPrice</span>(<span class="v">a</span>),
+      lineTotal:  <span class="f">getAddonPrice</span>(<span class="v">a</span>) * (<span class="v">a</span>.quantity ?? <span class="n2">1</span>),
+    }))
+  )
+
+  <span class="k">const</span> <span class="v">grandTotal</span> = <span class="f">computed</span>(() =&gt;
+    <span class="v">ticketPrice</span>.value +
+    <span class="v">addonLines</span>.value.<span class="f">reduce</span>((<span class="v">sum</span>, <span class="v">l</span>) =&gt; <span class="v">sum</span> + <span class="v">l</span>.lineTotal, <span class="n2">0</span>)
+  )
+
+  <span class="k">return</span> { <span class="v">ticketPrice</span>, <span class="v">addonLines</span>, <span class="v">grandTotal</span>, <span class="v">isVip</span> }
+}</pre>
+
+<h3>貨幣格式化</h3>
+<pre><span class="c">// 格式：$X,XXX.XX — 不需要外部依賴，原生 Intl 就夠</span>
+<span class="k">export function</span> <span class="f">formatCurrency</span>(<span class="v">amount</span>) {
+  <span class="k">return new</span> <span class="t">Intl</span>.<span class="t">NumberFormat</span>(<span class="s">'en-US'</span>, {
+    style: <span class="s">'currency'</span>,
+    currency: <span class="s">'USD'</span>,
+  }).<span class="f">format</span>(<span class="v">amount</span>)
+  <span class="c">// 輸出：$1,234.00</span>
+}</pre>
+
+<h3>時間格式化</h3>
+<pre><span class="c">// ISO → "9:00 AM – 10:00 AM"</span>
+<span class="k">export function</span> <span class="f">formatTimeRange</span>(<span class="v">start</span>, <span class="v">end</span>) {
+  <span class="k">const</span> <span class="v">fmt</span> = <span class="k">new</span> <span class="t">Intl</span>.<span class="t">DateTimeFormat</span>(<span class="s">'en-US'</span>, {
+    hour: <span class="s">'numeric'</span>, minute: <span class="s">'2-digit'</span>,
+    hour12: <span class="k">true</span>, timeZone: <span class="s">'UTC'</span>,
+  })
+  <span class="k">return</span> `${<span class="v">fmt</span>.<span class="f">format</span>(<span class="k">new</span> <span class="t">Date</span>(<span class="v">start</span>))} – ${<span class="v">fmt</span>.<span class="f">format</span>(<span class="k">new</span> <span class="t">Date</span>(<span class="v">end</span>))}`
+}</pre>
+</section>
+
+<!-- ══════════════════════════════════════ S12 ══ -->
+<section class="sec" id="s12">
+<h2><span class="n">12</span> Quasar Framework 組件</h2>
+
+<table>
+  <thead><tr><th>組件</th><th>用途</th><th>重要 prop</th></tr></thead>
+  <tbody>
+    <tr><td><code>&lt;q-stepper&gt;</code></td><td>Wizard 步驟條</td><td><code>v-model</code> 控制當前步驟</td></tr>
+    <tr><td><code>&lt;q-step&gt;</code></td><td>單一步驟容器</td><td><code>:name</code>、<code>:error</code> 顯示紅色錯誤</td></tr>
+    <tr><td><code>&lt;q-input&gt;</code></td><td>輸入框（含驗證）</td><td><code>:rules</code>、<code>lazy-rules</code></td></tr>
+    <tr><td><code>&lt;q-select&gt;</code></td><td>下拉選單</td><td><code>:options</code>、<code>v-model</code></td></tr>
+    <tr><td><code>&lt;q-card&gt;</code></td><td>卡片容器</td><td><code>clickable</code>、<code>flat</code></td></tr>
+    <tr><td><code>&lt;q-checkbox&gt;</code></td><td>勾選框</td><td><code>v-model</code></td></tr>
+    <tr><td><code>&lt;q-btn&gt;</code></td><td>按鈕</td><td><code>:loading</code>、<code>:disable</code></td></tr>
+    <tr><td><code>&lt;q-badge&gt;</code></td><td>標籤</td><td><code>:label</code></td></tr>
+    <tr><td><code>&lt;q-banner&gt;</code></td><td>提示橫幅</td><td>預設 slot 為內文</td></tr>
+    <tr><td><code>&lt;q-form&gt;</code></td><td>表單容器（含整體驗證）</td><td><code>ref</code> 拿到後呼叫 <code>.validate()</code></td></tr>
+  </tbody>
+</table>
+
+<h3>QStepper 整合範例</h3>
+<div class="note">
+  <b>currentStep 從 provide 取得：</b> <code>const { currentStep, stepsWithErrors } = inject('registration')</code> — 這樣 Step 4 的 submit 失敗才能跳回對應步驟。
+</div>
+<pre><span class="c">&lt;!-- IndexPage.vue template --&gt;</span>
+<span class="k">&lt;q-stepper</span> v-model=<span class="s">"currentStep"</span> animated header-nav<span class="k">&gt;</span>
+  <span class="k">&lt;q-step</span> :name=<span class="s">"1"</span> title=<span class="s">"Attendee Info"</span>
+          icon=<span class="s">"person"</span> :error=<span class="s">"stepsWithErrors.includes(1)"</span><span class="k">&gt;</span>
+    <span class="k">&lt;step-attendee-info /&gt;</span>
+  <span class="k">&lt;/q-step&gt;</span>
+
+  <span class="k">&lt;q-step</span> :name=<span class="s">"2"</span> title=<span class="s">"Sessions"</span>
+          icon=<span class="s">"event"</span> :error=<span class="s">"stepsWithErrors.includes(2)"</span><span class="k">&gt;</span>
+    <span class="k">&lt;step-session-selection /&gt;</span>
+  <span class="k">&lt;/q-step&gt;</span>
+
+  <span class="k">&lt;q-step</span> :name=<span class="s">"3"</span> title=<span class="s">"Add-ons"</span> icon=<span class="s">"add_shopping_cart"</span><span class="k">&gt;</span>
+    <span class="k">&lt;step-addons /&gt;</span>
+  <span class="k">&lt;/q-step&gt;</span>
+
+  <span class="k">&lt;q-step</span> :name=<span class="s">"4"</span> title=<span class="s">"Review"</span> icon=<span class="s">"check_circle"</span><span class="k">&gt;</span>
+    <span class="k">&lt;step-review-submit /&gt;</span>
+  <span class="k">&lt;/q-step&gt;</span>
+<span class="k">&lt;/q-stepper&gt;</span></pre>
+
+<p><code>header-nav</code> 讓用戶直接點標題跳步驟，符合「freely navigate forward and backward」的需求。</p>
+
+<h3>QInput rules 格式</h3>
+
+<div class="warn">
+  <b>這份作業不要在 Step 1–3 加 <code>lazy-rules</code>！</b> spec 說所有驗證在 Step 4 submit 時才觸發。<code>lazy-rules</code> 的使用場景是「其他你自己寫的表單」——這裡只是說明語法。
+</div>
+
+<pre><span class="c">&lt;!-- 語法參考（非 Step 1 用法）：
+     :rules 接受陣列，每個 rule 是 (value) => true | 'error message'
+     lazy-rules = 只在 blur 後驗證 --&gt;</span>
+<span class="k">&lt;q-input</span>
+  v-model=<span class="s">"someField"</span>
+  label=<span class="s">"Phone *"</span>
+  type=<span class="s">"tel"</span>
+  lazy-rules
+  :rules=<span class="s">"[
+    v => !!v.trim() || 'Phone is required',
+    v => /^\+?[\d\s\-().]{7,}$/.test(v) || 'Invalid phone format'
+  ]"</span>
+<span class="k">/&gt;</span></pre>
+</section>
+
+<!-- ══════════════════════════════════════ S13 ══ -->
+<section class="sec" id="s13">
+<h2><span class="n">13</span> UnoCSS Design Tokens</h2>
+
+<p>評分明確說：「correct usage of semantic CSS variables / UnoCSS shortcuts (vs hardcoded hex)」。<strong>不能寫 <code>color: #ff0000</code>，要用 token class。</strong></p>
+
+<table>
+  <thead><tr><th>場景</th><th>Token class</th><th>意義</th></tr></thead>
+  <tbody>
+    <tr><td>主要文字</td><td><code>text-neutral</code></td><td>黑色，高對比</td></tr>
+    <tr><td>次要 / 說明文字</td><td><code>text-neutral-muted</code></td><td>灰色</td></tr>
+    <tr><td>品牌色文字</td><td><code>text-brand</code></td><td>主色</td></tr>
+    <tr><td>錯誤文字</td><td><code>text-danger</code></td><td>紅色</td></tr>
+    <tr><td>成功文字</td><td><code>text-success</code></td><td>綠色</td></tr>
+    <tr><td>頁面背景</td><td><code>bg-surface-l0</code></td><td>白色</td></tr>
+    <tr><td>卡片背景</td><td><code>bg-surface-l1</code></td><td>淡灰</td></tr>
+    <tr><td>選中卡片背景</td><td><code>bg-brand-muted-rest</code></td><td>淡品牌色</td></tr>
+    <tr><td>主色按鈕背景</td><td><code>bg-brand-emphasis-rest</code></td><td>品牌主色</td></tr>
+    <tr><td>一般邊框</td><td><code>border-neutral-muted</code></td><td>淡灰邊框</td></tr>
+    <tr><td>選中邊框</td><td><code>border-brand-emphasis</code></td><td>品牌色邊框</td></tr>
+    <tr><td>錯誤邊框</td><td><code>border-danger-emphasis</code></td><td>紅色邊框</td></tr>
+    <tr><td>分隔線</td><td><code>divider-default</code></td><td>細分隔</td></tr>
+  </tbody>
+</table>
+
+<pre><span class="c">&lt;!-- 選中卡片：品牌色邊框 + 淡品牌色背景 --&gt;</span>
+<span class="k">&lt;div</span>
+  :class=<span class="s">"[
+    'border rounded-lg p-4 cursor-pointer transition-colors',
+    selected
+      ? 'border-brand-emphasis bg-brand-muted-rest'
+      : 'border-neutral-muted bg-surface-l0 hover:bg-surface-l1'
+  ]"</span>
+<span class="k">&gt;</span>
+  ...
+<span class="k">&lt;/div&gt;</span></pre>
+</section>
+
+<!-- ══════════════════════════════════════ S14 ══ -->
+<section class="sec" id="s14">
+<h2><span class="n">14</span> 評分標準對應策略</h2>
+
+<h3>Vue Patterns (25%) — 每條都要對到</h3>
+<table>
+  <thead><tr><th>評分項目</th><th>對應做法</th></tr></thead>
+  <tbody>
+    <tr><td>Composable extraction</td><td><code>useRegistration</code>、<code>useConflicts</code>、<code>usePricing</code>、<code>useValidation</code> 各自獨立檔案</td></tr>
+    <tr><td>Proper v-model / defineModel</td><td>子組件一律用 <code>defineModel</code>，不直接 mutate props</td></tr>
+    <tr><td>Cross-step state management</td><td><code>provide/inject</code> 方案，不做 props drilling</td></tr>
+    <tr><td>computed over watch</td><td>所有派生值用 <code>computed</code>；只有 localStorage / API call 才用 <code>watch</code></td></tr>
+  </tbody>
+</table>
+
+<h3>UX Polish (15%) — Vue 的 Transition</h3>
+<pre><span class="c">&lt;!-- Vue 內建 transition，對應 React 的 framer-motion --&gt;</span>
+<span class="k">&lt;transition</span> name=<span class="s">"fade"</span><span class="k">&gt;</span>
+  <span class="k">&lt;div</span> v-if=<span class="s">"hasMerchandise"</span><span class="k">&gt;</span>...<span class="k">&lt;/div&gt;</span>
+<span class="k">&lt;/transition&gt;</span></pre>
+
+<pre><span class="c">/* CSS */</span>
+.fade-enter-active, .fade-leave-active { transition: opacity 0.3s ease; }
+.fade-enter-from,  .fade-leave-to      { opacity: 0; }</pre>
+
+<div class="rb">
+  <b>React 對比：</b> React 沒有內建 transition，需要 framer-motion 或 react-transition-group。Vue 的 <code>&lt;transition&gt;</code> 是語言內建，加幾行 CSS class 就能做動畫。
+</div>
+
+<h3>Code Quality (20%) — JSDoc 寫法</h3>
+<pre><span class="c">/**
+ * 計算兩個半開區間時段是否重疊。
+ * @param {string} s1 第一段開始（ISO）
+ * @param {string} e1 第一段結束（ISO）
+ * @param {string} s2 第二段開始（ISO）
+ * @param {string} e2 第二段結束（ISO）
+ * @returns {boolean}
+ */</span>
+<span class="k">export function</span> <span class="f">hasTimeOverlap</span>(<span class="v">s1</span>, <span class="v">e1</span>, <span class="v">s2</span>, <span class="v">e2</span>) { ... }</pre>
+
+<p>JSDoc 只寫「key functions」。評分標準說「JSDoc annotations on key functions」——不是每一行都寫，只寫有參數 / 回傳值說明價值的函式。</p>
+</section>
+
+<!-- ══════════════════════════════════════ S15 ══ -->
+<section class="sec" id="s15">
+<h2><span class="n">15</span> i18n 國際化（vue-i18n）</h2>
+
+<p>SPEC 把 i18n 列為 <strong>nice to have</strong>（加分項，非必做）。需求本身很單純：<strong>畫面上所有使用者看得到的文字，都要能在多語言之間切換</strong>，不能把字串寫死在組件裡。這個專案做了 <strong>英文 + 繁體中文</strong>兩種語系，並在 header 放一個語言切換器，選擇用 <code>localStorage</code> 記住。</p>
+
+<div class="note">
+  <b>需求白話：</b> 想像同一個報名表單，美國人看到 “Continue / {count} spots left”，台灣人看到「下一步 / 剩 {count} 個名額」。重點不只是翻譯字典，還包括<strong>複數規則</strong>（1 spot vs 2 spots）、<strong>變數插值</strong>（把名字、數量塞進句子）、以及<strong>日期時間格式</strong>要跟著語系變。這三件事自己刻很容易出錯，所以用官方的 <code>vue-i18n</code>。
+</div>
+
+<h3>為什麼選 vue-i18n（而不是自己刻字典）</h3>
+<table>
+  <thead><tr><th>需要的能力</th><th>自己刻的下場</th><th>vue-i18n 內建</th></tr></thead>
+  <tbody>
+    <tr><td>變數插值 <code>{count} spots left</code></td><td>到處 string template 拼接</td><td><code>t('key', { count })</code></td></tr>
+    <tr><td>複數 1 spot / 2 spots</td><td>自己寫 if (n===1)，每個句子重來一次</td><td>pipe 語法 <code>'1 spot | {count} spots'</code> + <code>t(key, n)</code></td></tr>
+    <tr><td>切語系自動重渲染</td><td>自己用 ref 包 locale + 全域廣播</td><td><code>locale</code> 是 reactive，改了畫面自動更新</td></tr>
+  </tbody>
+</table>
+
+<h3>① 安裝 + Quasar boot file</h3>
+<p>Quasar 用 <code>boot/</code> 檔案在 app 啟動時注入外掛（類比 React 在 <code>main.jsx</code> 包 <code>&lt;Provider&gt;</code>）。建立 i18n 實例時用 <strong>Composition API 模式（<code>legacy: false</code>）</strong>，這樣 <code>useI18n()</code> 才能在 <code>&lt;script setup&gt;</code> 和 composable 裡用。</p>
+<pre><span class="file">src/boot/i18n.js</span><span class="k">import</span> { createI18n } <span class="k">from</span> <span class="s">'vue-i18n'</span>
+<span class="k">import</span> { messages, DEFAULT_LOCALE } <span class="k">from</span> <span class="s">'src/i18n'</span>
+
+<span class="k">const</span> <span class="v">STORAGE_KEY</span> = <span class="s">'webdev-summit-locale'</span>
+
+<span class="c">// 啟動時從 localStorage 還原上次選的語系</span>
+<span class="k">function</span> <span class="f">initialLocale</span>() {
+  <span class="k">return</span> <span class="t">localStorage</span>.<span class="f">getItem</span>(<span class="v">STORAGE_KEY</span>) || <span class="v">DEFAULT_LOCALE</span>
+}
+
+<span class="k">export const</span> <span class="v">i18n</span> = <span class="f">createI18n</span>({
+  legacy: <span class="k">false</span>,        <span class="c">// 用 Composition API 模式</span>
+  locale: <span class="f">initialLocale</span>(),
+  fallbackLocale: <span class="v">DEFAULT_LOCALE</span>,
+  messages,
+})
+
+<span class="c">// 切語系並寫回 localStorage</span>
+<span class="k">export function</span> <span class="f">setLocale</span>(<span class="v">locale</span>) {
+  <span class="v">i18n</span>.global.locale.value = <span class="v">locale</span>
+  <span class="t">localStorage</span>.<span class="f">setItem</span>(<span class="v">STORAGE_KEY</span>, <span class="v">locale</span>)
+}
+
+<span class="k">export default</span> ({ <span class="v">app</span> }) =&gt; { <span class="v">app</span>.<span class="f">use</span>(<span class="v">i18n</span>) }</pre>
+<p>記得在 <code>quasar.config.js</code> 把它登記進 boot 陣列：<code>boot: ['unocss', 'i18n']</code>。</p>
+
+<h3>② 訊息樹：mirrored keys</h3>
+<p>每個語系一個檔案，<strong>key 結構必須完全一樣</strong>，只有值不同。少一個 key，切過去那一格就會顯示原始 key 字串。</p>
+<div class="cg">
+<div class="box vs">
+  <div class="lang">en.js</div>
+<pre>nav: { back: <span class="s">'Back'</span>, continue: <span class="s">'Continue'</span> },
+sessions: {
+  selected: <span class="s">'{count} selected'</span>,
+  <span class="c">// 複數：單數 | 複數，用 | 隔開</span>
+  spotsLeft: <span class="s">'{count} spot left | {count} spots left'</span>,
+},</pre>
+</div>
+<div class="box rs">
+  <div class="lang">zh-TW.js</div>
+<pre>nav: { back: <span class="s">'上一步'</span>, continue: <span class="s">'下一步'</span> },
+sessions: {
+  selected: <span class="s">'已選 {count} 場'</span>,
+  <span class="c">// 中文沒有複數變化，不需要 pipe</span>
+  spotsLeft: <span class="s">'剩 {count} 個名額'</span>,
+},</pre>
+</div>
+</div>
+
+<h3>③ 在組件裡用：useI18n()</h3>
+<div class="cg">
+<div class="box vs">
+  <div class="lang">Vue 3 + vue-i18n</div>
+<pre><span class="k">&lt;script</span> setup<span class="k">&gt;</span>
+<span class="k">import</span> { useI18n } <span class="k">from</span> <span class="s">'vue-i18n'</span>
+<span class="k">const</span> { <span class="v">t</span>, <span class="v">tm</span>, <span class="v">locale</span> } = <span class="f">useI18n</span>()
+<span class="k">&lt;/script&gt;</span>
+
+<span class="k">&lt;template&gt;</span>
+  <span class="c">&lt;!-- 基本 --&gt;</span>
+  <span class="k">&lt;q-btn</span> :label=<span class="s">"t('nav.continue')"</span> <span class="k">/&gt;</span>
+  <span class="c">&lt;!-- 命名插值 --&gt;</span>
+  {{ t(<span class="s">'sessions.selected'</span>, { count }) }}
+  <span class="c">&lt;!-- 複數：第 2 個參數傳數字 --&gt;</span>
+  {{ t(<span class="s">'sessions.spotsLeft'</span>, remaining) }}
+<span class="k">&lt;/template&gt;</span></pre>
+</div>
+<div class="box rs">
+  <div class="lang">React 對應（react-i18next）</div>
+<pre><span class="k">import</span> { useTranslation } <span class="k">from</span> <span class="s">'react-i18next'</span>
+
+<span class="k">function</span> <span class="f">Comp</span>() {
+  <span class="k">const</span> { <span class="v">t</span>, <span class="v">i18n</span> } = <span class="f">useTranslation</span>()
+  <span class="k">return</span> (&lt;&gt;
+    &lt;button&gt;{<span class="f">t</span>(<span class="s">'nav.continue'</span>)}&lt;/button&gt;
+    {<span class="f">t</span>(<span class="s">'sessions.selected'</span>, { count })}
+    {<span class="f">t</span>(<span class="s">'sessions.spotsLeft'</span>, { count: remaining })}
+  &lt;/&gt;)
+}</pre>
+</div>
+</div>
+
+<div class="warn">
+  <b>複數的坑：</b> <code>t('key', n)</code> 第二個參數是<strong>數字</strong>時，vue-i18n 會自動依數字挑 pipe 的單／複數分支，同時把它當成 <code>{count}</code> 插值。如果寫成 <code>t('key', { count: n })</code> 就只會插值、<strong>不會挑複數分支</strong>。要複數選擇就傳純數字。
+</div>
+
+<h3>④ 陣列訊息：tm()</h3>
+<p>票種權益（perks）是一個字串陣列。<code>t()</code> 只回單一字串，陣列要用 <code>tm()</code>（translate message）取出後 <code>v-for</code>。</p>
+<pre><span class="c">// en.js: tickets.vip.perks = ['All General perks', 'VIP lounge access', ...]</span>
+<span class="k">const</span> { <span class="v">t</span>, <span class="v">tm</span> } = <span class="f">useI18n</span>()
+<span class="k">const</span> <span class="v">perks</span> = <span class="f">computed</span>(() =&gt; <span class="f">tm</span>(`tickets.${<span class="v">type</span>}.perks`))
+
+<span class="c">&lt;!-- template --&gt;</span>
+<span class="k">&lt;li</span> v-for=<span class="s">"(perk, i) in perks"</span> :key=<span class="s">"i"</span><span class="k">&gt;</span>{{ perk }}<span class="k">&lt;/li&gt;</span></pre>
+
+<h3>⑤ 句子中間夾組件：&lt;i18n-t&gt;</h3>
+<p>成功畫面要在一句話中間放粗體的名字／活動名。純 <code>t()</code> 回字串無法塞 JSX，這時用 <code>&lt;i18n-t&gt;</code> 組件搭配具名 slot——翻譯字串裡的 <code>{name}</code> 對應同名 slot。</p>
+<pre><span class="c">// message: 'Thanks, {name}! Your registration for {event} ...'</span>
+<span class="k">&lt;i18n-t</span> keypath=<span class="s">"success.message"</span> tag=<span class="s">"p"</span> scope=<span class="s">"global"</span><span class="k">&gt;</span>
+  <span class="k">&lt;template</span> #name<span class="k">&gt;&lt;b&gt;</span>{{ attendee.fullName }}<span class="k">&lt;/b&gt;&lt;/template&gt;</span>
+  <span class="k">&lt;template</span> #event<span class="k">&gt;&lt;b&gt;</span>{{ eventName }}<span class="k">&lt;/b&gt;&lt;/template&gt;</span>
+<span class="k">&lt;/i18n-t&gt;</span></pre>
+
+<h3>⑥ 日期／時間要跟著語系變</h3>
+<p>翻譯字典只管文字，<strong>日期時間是另一回事</strong>。把當前 <code>locale</code> 餵給原生 <code>Intl</code>，同一個時間在不同語系就會用當地格式。</p>
+<pre><span class="k">const</span> { <span class="v">locale</span> } = <span class="f">useI18n</span>()
+
+<span class="k">function</span> <span class="f">formatTime</span>(<span class="v">iso</span>) {
+  <span class="k">return new</span> <span class="t">Date</span>(<span class="v">iso</span>).<span class="f">toLocaleTimeString</span>(<span class="v">locale</span>.value, {
+    hour: <span class="s">'2-digit'</span>, minute: <span class="s">'2-digit'</span>,
+  })
+}</pre>
+<div class="tip">
+  <b>關鍵：</b> 傳 <code>locale.value</code> 進 <code>Intl</code>。因為 <code>locale</code> 是 reactive，包在 <code>computed</code> 裡的格式化結果會在切語系時自動重算——不用手動 <code>watch</code>。
+</div>
+
+<h3>⑦ 語言切換器</h3>
+<pre><span class="k">import</span> { useI18n } <span class="k">from</span> <span class="s">'vue-i18n'</span>
+<span class="k">import</span> { setLocale } <span class="k">from</span> <span class="s">'src/boot/i18n'</span>
+<span class="k">import</span> { SUPPORTED_LOCALES } <span class="k">from</span> <span class="s">'src/i18n'</span>
+
+<span class="k">const</span> { <span class="v">locale</span> } = <span class="f">useI18n</span>()
+
+<span class="c">&lt;!-- header 裡 --&gt;</span>
+<span class="k">&lt;q-select</span>
+  :model-value=<span class="s">"locale"</span>
+  :options=<span class="s">"SUPPORTED_LOCALES"</span>
+  emit-value map-options dense
+  @update:model-value=<span class="s">"setLocale"</span>
+<span class="k">/&gt;</span></pre>
+
+<h3>架構重點：文案歸文案，數字歸數字</h3>
+<div class="warn">
+  <b>做 i18n 時順手修對的一刀：</b> 原本票種的顯示文字（<code>label</code>、<code>perks</code>）跟價格（<code>299</code>）混在同一個 <code>usePricing</code> composable 裡。i18n 之後，文案搬進 <code>messages</code>（<code>tickets.*</code>），<code>usePricing</code> 只留純數字 <code>TICKET_PRICES</code>。一個 composable 一個職責——這同時加了 <strong>i18n</strong> 和 <strong>Code Quality</strong> 兩項分。
+</div>
+
+<div class="tip">
+  <b>驗收要點（面試官會看）：</b><br>
+  ① 組件裡<strong>零</strong>寫死字串，連 validation 錯誤訊息都走 <code>t()</code>（在 <code>useValidation</code> 內呼叫）。<br>
+  ② 兩個語系 key 完全對齊，切換沒有漏字。<br>
+  ③ 切語系後日期時間格式也跟著變。<br>
+  ④ 重整頁面語系還在（<code>localStorage</code>）。
+</div>
+</section>
+
+<!-- ══════════════════════════════════════ S16 ══ -->
+<section class="sec" id="s16">
+<h2><span class="n">16</span> PLAN.md 寫法建議</h2>
+
+<pre><span class="c"># PLAN.md
+
+## Task Breakdown
+1. Set up IndexPage with provide/inject global state
+2. Step 1: Attendee Info form + ticket type selection
+3. Step 2: Session grouping + conflict detection composable
+4. Step 3: Addon categories + VIP pricing + workshop conflict
+5. Step 4: Unified validation + submit + success state
+6. OrderSummary sidebar (live-updating via computed)
+7. Animations, transitions, UX polish
+
+## Key Decisions
+- **State management:** chose provide/inject over Pinia because the state
+  is scoped to one wizard flow; Pinia would be overkill for single-page state.
+- **Validation timing:** session conflicts deferred to submit per spec;
+  workshop conflicts are real-time disabled per spec. These are separate
+  intentionally — per the README spec.
+- **defineModel:** used Vue 3.4's defineModel for all child form inputs
+  instead of manual props + emits, matching the evaluation criteria.
+- **One dependency only (vue-i18n):** added for the i18n nice-to-have —
+  official Vue lib, gives named interpolation + pluralization for free.
+  Everything else stays native: Intl.NumberFormat for currency,
+  Intl.DateTimeFormat (fed the active locale) for times, Date for conflicts.
+
+## AI Usage
+- Used Claude Code for: initial architecture sketch, JSDoc generation,
+  conflict algorithm correctness review.
+- Reviewed all output: caught one case where AI used `watch` to sync a
+  total ref instead of `computed` — corrected to match the evaluation criteria.
+- What didn't work: asked AI for Figma token names, it hallucinated class names.
+  Had to manually cross-reference src/unocss/semantic.js.
+
+## Nice-to-haves implemented
+- i18n (vue-i18n): EN + zh-TW, header switcher, localStorage-persisted,
+  locale-aware date/time, zero hardcoded UI strings.
+- Responsive layout: stepper collapses on mobile, summary stacks under lg.
+
+## What I'd Improve Given More Time
+- Optimistic submit with real API integration
+- Mobile OrderSummary as a sticky bottom-sheet drawer
+- Abstract SessionCard + AddonItem into a generic SelectableCard component</span></pre>
+
+<div class="tip">
+  <b>PLAN.md 的核心價值：</b> 面試官要看到「你在用 AI 而不是被 AI 用」。寫下你在哪裡修正了 AI 的輸出，遠比只寫「我用了 Claude」更有說服力。
+</div>
+
+<div style="margin-top:56px; padding:24px; background:var(--card); border:1px solid var(--line); border-radius:10px;">
+  <p style="margin:0; color:var(--muted); font-size:14px; line-height:1.9;">
+    <strong style="color:var(--vue);">整體資料流總結：</strong><br><br>
+    <strong style="color:var(--text);">1. IndexPage</strong> — <code>provide</code> 全域狀態（attendee、selectedSessionIds、selectedAddons）<br>
+    <strong style="color:var(--text);">2. 各 Step 組件</strong> — <code>inject</code> 取狀態，只負責 UI 呈現<br>
+    <strong style="color:var(--text);">3. Composables</strong> — 用 <code>computed</code> 計算所有派生值（分組、衝突、定價、驗證）<br>
+    <strong style="color:var(--text);">4. Step 4</strong> — 呼叫 <code>useValidation</code>，統一驗證後 submit<br><br>
+    把這個流向搭起來，評分要求的每一條都自然對應。
+  </p>
+</div>
+</section>
+
+</div><!-- /wrap -->
+</body>
+</html>

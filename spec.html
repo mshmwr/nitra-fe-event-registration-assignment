@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nitra Spec 來源對照</title>
+<style>
+  :root {
+    --bg: #0b0e11; --card: #131b29; --card2: #1e2329; --line: #2b3139;
+    --text: #eaecef; --muted: #8698aa; --accent: #4ade80;
+    --vue: #42b883; --react: #61dafb; --warn-c: #f59e0b;
+    --danger: #ff5b5a; --code-bg: #0d1117;
+    --spec-c: #818cf8;   /* indigo — HR doc */
+    --readme-c: #38bdf8; /* sky — README */
+    --both-c: #4ade80;   /* green — both */
+    --diff-c: #f59e0b;   /* amber — conflict/注意 */
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text);
+    font-family: "PingFang TC","Noto Sans TC",ui-sans-serif,system-ui,sans-serif;
+    line-height: 1.85; font-size: 15px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px 100px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: "SF Mono",ui-monospace,Menlo,Consolas,monospace;
+    background: var(--card2); padding: 1px 6px; border-radius: 4px;
+    font-size: 12px; color: #ffd9a0; }
+
+  /* Hero */
+  header.hero { border-bottom: 1px solid var(--line);
+    background: radial-gradient(1200px 400px at 50% -120px, rgba(129,140,248,.08), transparent); }
+  header.hero .wrap { padding-top: 48px; padding-bottom: 36px; }
+  h1 { font-size: 28px; line-height: 1.3; margin-bottom: 10px; }
+  .sub { color: var(--muted); font-size: 15px; max-width: 700px; line-height: 1.7; }
+
+  /* Source badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 20px; padding: 4px 12px; font-size: 12px;
+    font-weight: 700; letter-spacing: .04em;
+  }
+  .badge.spec   { background: rgba(129,140,248,.15); color: var(--spec-c); border: 1px solid rgba(129,140,248,.3); }
+  .badge.readme { background: rgba(56,189,248,.12);  color: var(--readme-c); border: 1px solid rgba(56,189,248,.25); }
+  .badge.both   { background: rgba(74,222,128,.1);   color: var(--both-c); border: 1px solid rgba(74,222,128,.25); }
+  .badge.diff   { background: rgba(245,158,11,.12);  color: var(--diff-c); border: 1px solid rgba(245,158,11,.25); }
+
+  /* Legend */
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin: 24px 0 0; }
+
+  /* TOC */
+  nav.toc { margin: 28px 0 0; padding: 18px 22px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; }
+  nav.toc .toc-title { font-size: 11px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  nav.toc ol { padding-left: 0; list-style: none; counter-reset: t; columns: 2; column-gap: 24px; }
+  nav.toc li { counter-increment: t; padding: 3px 0; font-size: 13px; break-inside: avoid; }
+  nav.toc li::before { content: counter(t) ". "; color: var(--muted); }
+  @media (max-width: 640px) { nav.toc ol { columns: 1; } }
+
+  /* Sections */
+  section.sec { padding-top: 40px; border-top: 1px solid var(--line); margin-top: 48px; }
+  h2 { font-size: 20px; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    scroll-margin-top: 16px; }
+  h2 .n { font-size: 11px; color: #0b0e11; background: var(--spec-c);
+    border-radius: 6px; padding: 2px 8px; font-weight: 700; flex-shrink: 0; }
+  h3 { font-size: 16px; margin: 28px 0 8px; color: var(--accent); }
+  p { margin: 10px 0; }
+
+  /* Side-by-side diff grid */
+  .diff-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0;
+  }
+  @media (max-width: 680px) { .diff-grid { grid-template-columns: 1fr; } }
+  .diff-col {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 16px 18px;
+  }
+  .diff-col .col-label {
+    font-size: 11px; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; margin-bottom: 12px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  }
+  .diff-col.spec-col .col-label   { color: var(--spec-c); }
+  .diff-col.readme-col .col-label { color: var(--readme-c); }
+
+  /* Highlight rows */
+  .hl-spec   { background: rgba(129,140,248,.07); border-left: 3px solid var(--spec-c);
+    border-radius: 0 6px 6px 0; padding: 10px 14px; margin: 10px 0; }
+  .hl-readme { background: rgba(56,189,248,.07); border-left: 3px solid var(--readme-c);
+    border-radius: 0 6px 6px 0; padding: 10px 14px; margin: 10px 0; }
+  .hl-both   { background: rgba(74,222,128,.06); border-left: 3px solid var(--both-c);
+    border-radius: 0 6px 6px 0; padding: 10px 14px; margin: 10px 0; }
+  .hl-diff   { background: rgba(245,158,11,.07); border-left: 3px solid var(--diff-c);
+    border-radius: 0 6px 6px 0; padding: 10px 14px; margin: 10px 0; font-size: 14px; }
+  .hl-spec b   { color: var(--spec-c); }
+  .hl-readme b { color: var(--readme-c); }
+  .hl-both b   { color: var(--both-c); }
+  .hl-diff b   { color: var(--diff-c); }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  .src-pill {
+    display: inline-block; border-radius: 10px; padding: 1px 7px;
+    font-size: 11px; font-weight: 700;
+  }
+  .src-pill.spec   { background: rgba(129,140,248,.2); color: var(--spec-c); }
+  .src-pill.readme { background: rgba(56,189,248,.15); color: var(--readme-c); }
+  .src-pill.both   { background: rgba(74,222,128,.12); color: var(--both-c); }
+  .src-pill.diff   { background: rgba(245,158,11,.15); color: var(--diff-c); }
+
+  /* Score bar */
+  .score-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .score-label { width: 180px; font-size: 13px; flex-shrink: 0; }
+  .score-bar-wrap { flex: 1; background: var(--card2); border-radius: 4px; height: 8px; }
+  .score-bar { height: 8px; border-radius: 4px; background: var(--spec-c); }
+  .score-pct { font-size: 13px; color: var(--muted); width: 36px; text-align: right; flex-shrink: 0; }
+
+  /* Callout */
+  .callout { padding: 14px 17px; margin: 16px 0; border-radius: 0 8px 8px 0; font-size: 14px; }
+  .callout.warn { border-left: 3px solid var(--diff-c); background: rgba(245,158,11,.05); }
+  .callout.info { border-left: 3px solid var(--readme-c); background: rgba(56,189,248,.04); }
+  .callout.ok   { border-left: 3px solid var(--both-c); background: rgba(74,222,128,.04); }
+  .callout.warn b { color: var(--diff-c); }
+  .callout.info b { color: var(--readme-c); }
+  .callout.ok b   { color: var(--both-c); }
+
+  /* Source card */
+  .source-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 20px 22px; margin: 14px 0;
+  }
+  .source-card .sc-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .source-card .sc-path  { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .source-card .sc-desc  { font-size: 14px; color: var(--muted); line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+<div class="wrap">
+  <h1>Nitra Event Registration — Spec 來源對照</h1>
+  <p class="sub">兩份文件各自定義什麼、哪些地方重疊、哪些地方只有其中一份講、以及實際要注意的差異。</p>
+  <div class="legend">
+    <span class="badge spec">📄 SPEC（HR docx）</span>
+    <span class="badge readme">📘 README（starter repo）</span>
+    <span class="badge both">✅ 兩份都有</span>
+    <span class="badge diff">⚠️ 差異 / 需注意</span>
+  </div>
+  <nav class="toc">
+    <div class="toc-title">目錄</div>
+    <ol>
+      <li><a href="#s1">兩份文件是什麼</a></li>
+      <li><a href="#s2">各自涵蓋的範圍</a></li>
+      <li><a href="#s3">Step 1 — Attendee Info</a></li>
+      <li><a href="#s4">Step 2 — Session Selection</a></li>
+      <li><a href="#s5">Step 3 — Add-ons</a></li>
+      <li><a href="#s6">Step 4 — Review &amp; Submit</a></li>
+      <li><a href="#s7">評分標準</a></li>
+      <li><a href="#s8">Submission / PLAN.md</a></li>
+      <li><a href="#s9">Design &amp; Tech Stack</a></li>
+      <li><a href="#s10">衝突與注意點彙整</a></li>
+    </ol>
+  </nav>
+</div>
+</header>
+
+<div class="wrap">
+
+<!-- S1 -->
+<section class="sec" id="s1">
+<h2><span class="n">01</span> 兩份文件是什麼</h2>
+
+<div class="source-card">
+  <div class="sc-title"><span class="badge spec">📄 SPEC — 面試說明文件</span></div>
+  <div class="sc-path">本機路徑：<code>Nitra Frontend Interview (Event Registration).docx.md</code></div>
+  <div class="sc-desc">
+    Nitra HR 直接寄給你的面試說明。定義整體目標、評分維度與比重、deadline、繳交方式、PLAN.md 要寫什麼。
+    <br><br>
+    原文明確聲明：<strong>「if anything conflicts, this document wins」</strong> → SPEC 是最終權威。
+  </div>
+</div>
+
+<div class="source-card">
+  <div class="sc-title"><span class="badge readme">📘 README — starter repo 說明</span></div>
+  <div class="sc-path">本機路徑：<code>ClaudeCodeProject/nitra-event-registration/README.md</code><br>GitHub：<code>Nitra-Finance/nitra-fe-event-registration-assignment</code></div>
+  <div class="sc-desc">
+    Nitra 公開在 GitHub 的 starter repo 說明。定義每個 Step 的具體欄位、票價、validation 規則、Workshop 規則的確切行為、design token 清單。
+    <br><br>
+    README 自己在 Submission 段落寫：<strong>「That document is the authoritative source — if anything here conflicts, follow the Official Doc」</strong> → README 也承認 SPEC 優先。
+  </div>
+</div>
+
+<div class="callout ok">
+  <b>結論：</b> 兩份互補。SPEC 定義「做什麼、評分」，README 定義「怎麼做的細節」。衝突時以 SPEC 為準。
+</div>
+</section>
+
+<!-- S2 -->
+<section class="sec" id="s2">
+<h2><span class="n">02</span> 各自涵蓋的範圍</h2>
+
+<table>
+  <thead><tr><th>主題</th><th>SPEC</th><th>README</th></tr></thead>
+  <tbody>
+    <tr><td>4 步驟 Wizard 概念</td><td><span class="src-pill both">✅ 有</span></td><td><span class="src-pill both">✅ 有</span></td></tr>
+    <tr><td>Step 1 欄位名稱 / 驗證規則</td><td><span class="src-pill spec">— 無</span></td><td><span class="src-pill readme">✅ 完整表格</span></td></tr>
+    <tr><td>票種 / 票價</td><td><span class="src-pill spec">— 無</span></td><td><span class="src-pill readme">✅ $299/$599/$99</span></td></tr>
+    <tr><td>Validation 時機（何時驗）</td><td><span class="src-pill spec">— 無</span></td><td><span class="src-pill readme">✅ Submit 時統一</span></td></tr>
+    <tr><td>Session 衝突行為</td><td><span class="src-pill spec">概念提及</span></td><td><span class="src-pill readme">✅「deferred to submit」</span></td></tr>
+    <tr><td>Workshop 衝突行為</td><td><span class="src-pill spec">概念提及</span></td><td><span class="src-pill readme">✅「mark as unavailable」</span></td></tr>
+    <tr><td>Shipping banner 確切文字</td><td><span class="src-pill spec">— 無</span></td><td><span class="src-pill readme">✅ 原文逐字</span></td></tr>
+    <tr><td>Currency 格式 $X,XXX.XX</td><td><span class="src-pill spec">— 無</span></td><td><span class="src-pill readme">✅ 明確格式</span></td></tr>
+    <tr><td>Design token 清單</td><td><span class="src-pill spec">— 無</span></td><td><span class="src-pill readme">✅ 表格 + 範例</span></td></tr>
+    <tr><td>Figma 連結</td><td><span class="src-pill spec">✅ 有 + MCP tip</span></td><td><span class="src-pill spec">— 無</span></td></tr>
+    <tr><td>評分標準 / 比重</td><td><span class="src-pill spec">✅ 完整 25/20/20/20/15%</span></td><td><span class="src-pill spec">— 無</span></td></tr>
+    <tr><td>Nice to have（i18n / 響應式）</td><td><span class="src-pill spec">✅ 有</span></td><td><span class="src-pill spec">— 無</span></td></tr>
+    <tr><td>Tech Stack 版本要求</td><td><span class="src-pill spec">✅ Vue 3.5.17 / Node 22</span></td><td><span class="src-pill readme">✅ Node 22 + yarn 4.6</span></td></tr>
+    <tr><td>PLAN.md 要寫什麼</td><td><span class="src-pill spec">✅ 完整清單</span></td><td><span class="src-pill readme">— 引用 SPEC</span></td></tr>
+    <tr><td>Deadline / 聯絡人</td><td><span class="src-pill spec">✅ 5 天 / chris@nitra.com</span></td><td><span class="src-pill spec">— 無</span></td></tr>
+    <tr><td>AI 工具鼓勵聲明</td><td><span class="src-pill spec">✅ 明確鼓勵</span></td><td><span class="src-pill spec">— 無</span></td></tr>
+    <tr><td>不評分的範圍</td><td><span class="src-pill spec">✅（無需 API/CI/測試覆蓋）</span></td><td><span class="src-pill spec">— 無</span></td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- S3 -->
+<section class="sec" id="s3">
+<h2><span class="n">03</span> Step 1 — Attendee Info</h2>
+
+<div class="diff-grid">
+<div class="diff-col spec-col">
+  <div class="col-label">📄 SPEC 說了什麼</div>
+  <p>只寫「Build a multi-step registration form」，Step 1 細節完全不提。</p>
+  <p style="color:var(--muted); font-size:13px;">→ 全部細節要看 README。</p>
+</div>
+<div class="diff-col readme-col">
+  <div class="col-label">📘 README 說了什麼</div>
+  <table>
+    <thead><tr><th>欄位</th><th>Type</th><th>驗證</th></tr></thead>
+    <tbody>
+      <tr><td>Full Name</td><td>text</td><td>必填</td></tr>
+      <tr><td>Email</td><td>email</td><td>必填 + 格式</td></tr>
+      <tr><td>Phone</td><td>tel</td><td>必填 + 格式</td></tr>
+      <tr><td>Company</td><td>text</td><td>必填</td></tr>
+      <tr><td>Job Title</td><td>text</td><td>必填</td></tr>
+      <tr><td>Shipping Address</td><td>text</td><td>選周邊才必填</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:10px; font-size:13px;">票種：General $299 / VIP $599（工作坊 10% off）/ Student $99</p>
+  <p style="font-size:13px; color: var(--diff-c);">⚠️ <strong>「No inline validation on this step」</strong> — 驗證全部延到 Step 4 submit。</p>
+</div>
+</div>
+
+<div class="callout warn">
+  <b>實作注意：</b> Step 1 的 Shipping Address 是「選了 Step 3 的 Merchandise 才必填」，這個條件來自 README。SPEC 沒提這個欄位存在。<br>
+  另外 README 明確說 Step 1 <strong>不做 inline validation</strong>——不要在這步驟加紅框提示。
+</div>
+</section>
+
+<!-- S4 -->
+<section class="sec" id="s4">
+<h2><span class="n">04</span> Step 2 — Session Selection</h2>
+
+<div class="diff-grid">
+<div class="diff-col spec-col">
+  <div class="col-label">📄 SPEC 說了什麼</div>
+  <p>「Implement time-conflict detection for sessions and workshops」</p>
+  <p style="color:var(--muted); font-size:13px;">只說要做，沒說衝突怎麼處理。</p>
+</div>
+<div class="diff-col readme-col">
+  <div class="col-label">📘 README 說了什麼</div>
+  <p>1. <strong>按日期分組</strong>（11/15、11/16）</p>
+  <p>2. <strong>Session 衝突：deferred</strong> — 允許自由選，衝突延到 Step 4 Submit 才報錯</p>
+  <p>3. <strong>容量滿</strong>（<code>registered >= capacity</code>）→ disabled</p>
+  <p>4. Session card 顯示：title / speaker / 時間範圍 / track badge / 剩餘名額</p>
+</div>
+</div>
+
+<div class="hl-readme">
+  <b>README 明確：</b> Session 時間衝突不阻止選擇（<em>"users may freely select"</em>），只在 submit 時標出錯誤步驟。這點 SPEC 沒說，要靠 README。
+</div>
+</section>
+
+<!-- S5 -->
+<section class="sec" id="s5">
+<h2><span class="n">05</span> Step 3 — Add-ons</h2>
+
+<div class="diff-grid">
+<div class="diff-col spec-col">
+  <div class="col-label">📄 SPEC 說了什麼</div>
+  <p>「Display a live-updating order summary with correct pricing and VIP discounts」</p>
+  <p>「Implement time-conflict detection for sessions and workshops」</p>
+  <p style="color:var(--muted); font-size:13px;">只說要有即時小計 + workshop 衝突，沒說怎麼呈現。</p>
+</div>
+<div class="diff-col readme-col">
+  <div class="col-label">📘 README 說了什麼（細節全在這裡）</div>
+  <p>1. 按 category 分三組：Workshops / Meal Packages / Merchandise</p>
+  <p>2. Workshop 撞到已選 session → <strong>「mark as unavailable」</strong></p>
+  <p>3. Merchandise：<code>sizes</code> 選擇器 + <code>maxQuantity</code> 數量 picker</p>
+  <p>4. Shipping banner 確切文字：「Merchandise items will be shipped…」</p>
+  <p>5. Running total：ticket + add-ons + VIP 10% off workshops + 總計</p>
+  <p>6. Currency 格式：<code>$X,XXX.XX</code></p>
+</div>
+</div>
+
+<div class="callout warn">
+  <b>⚠️ Workshop 衝突的實作解讀：</b>README 寫「mark as unavailable」，我們實際做了<strong>兩段防護</strong>（非 README 字面意思，但邏輯更完整）：<br>
+  ① 新選一個衝突的 workshop → 即時 disabled<br>
+  ② 已選的 workshop 事後才與新加的 session 撞 → submit 驗證擋下<br>
+  README 沒描述第 ②，但這是合理的邊界條件處理（符合 SPEC 的 JS Logic 評分）。
+</div>
+</section>
+
+<!-- S6 -->
+<section class="sec" id="s6">
+<h2><span class="n">06</span> Step 4 — Review &amp; Submit</h2>
+
+<div class="hl-both">
+  <b>兩份都有：</b> SPEC 說「Unified validation on submit, with step-level error indicators」；README 說「validate all fields across all steps at once」。一致。
+</div>
+
+<table>
+  <thead><tr><th>細節</th><th>來源</th><th>說明</th></tr></thead>
+  <tbody>
+    <tr><td>全覽所有步驟的選擇</td><td><span class="src-pill both">兩份</span></td><td>SPEC + README 都提</td></tr>
+    <tr><td>Itemized pricing 逐行細目</td><td><span class="src-pill readme">README</span></td><td>「line-by-line breakdown with subtotals and grand total」</td></tr>
+    <tr><td>每段 Edit 按鈕跳回對應步驟</td><td><span class="src-pill readme">README</span></td><td>「each section has an Edit link/button」</td></tr>
+    <tr><td>錯誤步驟高亮 + 導航</td><td><span class="src-pill both">兩份</span></td><td>「step-level error indicators」/ 「clearly indicate which step(s)」</td></tr>
+    <tr><td>送出後成功畫面</td><td><span class="src-pill readme">README</span></td><td>「show a confirmation screen with a summary」</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- S7 -->
+<section class="sec" id="s7">
+<h2><span class="n">07</span> 評分標準</h2>
+
+<div class="hl-spec">
+  <b>全部來自 SPEC</b>，README 完全沒提評分維度。
+</div>
+
+<h3>比重視覺化</h3>
+<div style="margin: 16px 0;">
+  <div class="score-row">
+    <div class="score-label">Vue Patterns</div>
+    <div class="score-bar-wrap"><div class="score-bar" style="width:25%"></div></div>
+    <div class="score-pct">25%</div>
+  </div>
+  <div class="score-row">
+    <div class="score-label">Design Fidelity</div>
+    <div class="score-bar-wrap"><div class="score-bar" style="width:20%; background: #38bdf8;"></div></div>
+    <div class="score-pct">20%</div>
+  </div>
+  <div class="score-row">
+    <div class="score-label">Code Quality</div>
+    <div class="score-bar-wrap"><div class="score-bar" style="width:20%; background: #4ade80;"></div></div>
+    <div class="score-pct">20%</div>
+  </div>
+  <div class="score-row">
+    <div class="score-label">JS Logic</div>
+    <div class="score-bar-wrap"><div class="score-bar" style="width:20%; background: #fb923c;"></div></div>
+    <div class="score-pct">20%</div>
+  </div>
+  <div class="score-row">
+    <div class="score-label">UX Polish</div>
+    <div class="score-bar-wrap"><div class="score-bar" style="width:15%; background: #e879f9;"></div></div>
+    <div class="score-pct">15%</div>
+  </div>
+  <div class="score-row">
+    <div class="score-label">AI Collaboration</div>
+    <div class="score-bar-wrap"><div class="score-bar" style="width:5%; background: #fbbf24;"></div></div>
+    <div class="score-pct">+5%</div>
+  </div>
+</div>
+
+<table>
+  <thead><tr><th>維度</th><th>SPEC 列的子項目</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Vue Patterns 25%</strong></td><td>Composable extraction、defineModel、provide/inject 跨步驟狀態、computed 優先（避免 watch）</td></tr>
+    <tr><td><strong>Design Fidelity 20%</strong></td><td>semantic token（不寫 hex）、還原 Figma、hover/disabled/error 狀態都要處理</td></tr>
+    <tr><td><strong>Code Quality 20%</strong></td><td>命名清楚、JSDoc、component 切割合理、clean folder、edge case 處理</td></tr>
+    <tr><td><strong>JS Logic 20%</strong></td><td>計算正確、資料 transform（groupBy/sort/filter）、邊界條件</td></tr>
+    <tr><td><strong>UX Polish 15%</strong></td><td>stepper 感、驗證錯誤體驗、disabled/loading 狀態、動畫過場</td></tr>
+    <tr><td><strong>AI +5%</strong></td><td>PLAN.md 品質：哪些 prompt 有效、在哪裡修正 AI 輸出——不是「我用了 Claude」</td></tr>
+  </tbody>
+</table>
+
+<div class="callout info">
+  <b>README 不評分的：</b> Backend/API、CI/CD、測試覆蓋率。SPEC 原文明確列出。
+</div>
+</section>
+
+<!-- S8 -->
+<section class="sec" id="s8">
+<h2><span class="n">08</span> Submission / PLAN.md</h2>
+
+<div class="diff-grid">
+<div class="diff-col spec-col">
+  <div class="col-label">📄 SPEC 定義（權威）</div>
+  <p><strong>PLAN.md 要包含：</strong></p>
+  <ul style="padding-left:18px; font-size:14px; line-height:2;">
+    <li>任務拆解方式</li>
+    <li>關鍵決策 + 理由</li>
+    <li>每個新依賴的選擇原因（解決什麼問題 / 考慮過什麼替代品）</li>
+    <li>AI 工具使用方式（prompts / 哪裡有效 / 哪裡失敗）</li>
+    <li>遇到的挑戰 + 解法</li>
+    <li>給更多時間的話要改善什麼</li>
+  </ul>
+  <p style="margin-top:12px;"><strong>繳交：</strong> 推自己的 public GitHub repo，或 zip（排除 node_modules）寄給 HR。</p>
+  <p><strong>Deadline：</strong> HR 寄信起 <strong>5 天內</strong>，有需要可預先說。</p>
+  <p><strong>聯絡：</strong> <code>chris@nitra.com</code></p>
+</div>
+<div class="diff-col readme-col">
+  <div class="col-label">📘 README 說了什麼</div>
+  <p style="color:var(--muted);">Submission 段落直接引用 SPEC：</p>
+  <p><em>「Please refer to the Official Interview Doc sent to you by HR for the full submission requirements…That document is the authoritative source」</em></p>
+  <p style="margin-top:12px; color:var(--muted); font-size:13px;">→ README 自己棄權，所有繳交規則以 SPEC 為準。</p>
+</div>
+</div>
+</section>
+
+<!-- S9 -->
+<section class="sec" id="s9">
+<h2><span class="n">09</span> Design &amp; Tech Stack</h2>
+
+<div class="diff-grid">
+<div class="diff-col spec-col">
+  <div class="col-label">📄 SPEC 說了什麼</div>
+  <p>Figma 連結（公開可看，不需要 edit）</p>
+  <p>建議：Figma Desktop + MCP server → AI 工具可直接讀設計 token</p>
+  <p style="margin-top: 10px;"><strong>Tech Stack：</strong></p>
+  <p>Vue 3.5.17 + Quasar v2.18.5<br>Node 22.17.0（22.x 系列應可）</p>
+</div>
+<div class="diff-col readme-col">
+  <div class="col-label">📘 README 說了什麼</div>
+  <p><strong>Getting Started：</strong></p>
+  <p><code>yarn</code> → <code>yarn dev</code>（預設 port 9000）<br><code>yarn build</code></p>
+  <p style="margin-top:10px;"><strong>可以裝額外依賴</strong>（date-fns、lodash-es 等），但要在 PLAN.md 說明理由。</p>
+  <p style="margin-top:10px;"><strong>Design Tokens 清單：</strong></p>
+  <p>text-neutral / text-danger / text-brand<br>bg-surface-l0 / bg-brand-emphasis-rest<br>border-neutral-muted / border-danger-emphasis<br>完整清單在 <code>src/unocss/semantic.js</code></p>
+</div>
+</div>
+</section>
+
+<!-- S10 -->
+<section class="sec" id="s10">
+<h2><span class="n">10</span> 衝突與注意點彙整</h2>
+
+<h3>實際衝突（SPEC vs README）</h3>
+<div class="callout ok">
+  <b>✅ 幾乎無實質衝突。</b> 兩份互補：SPEC 給 what/why，README 給 how。README 自己也明說 SPEC 優先。
+</div>
+
+<h3>需要注意的解讀模糊點</h3>
+
+<div class="hl-diff">
+  <b>① Workshop 衝突「mark as unavailable」</b><br>
+  README 的字面意思是「不能選」，但沒說「已選後才撞到怎麼辦」。我們的實作：新選 → disabled；已選後才撞到 → submit 驗證擋下。這是比 README 更完整的邊界條件處理，SPEC 的 JS Logic 20% 會加分。
+</div>
+
+<div class="hl-diff">
+  <b>② Validation 時機</b><br>
+  README 說「No inline validation on this step（Step 1）」，SPEC 說「unified validation on submit」。兩者一致：Step 1 不即時驗，全部延到 submit。但 Workshop disabled 是「即時」的——這是 UX 規則，不是 form validation。不要混淆。
+</div>
+
+<div class="hl-diff">
+  <b>③ 「running total」在哪裡顯示</b><br>
+  README 說 Step 3 要顯示 running total（即時小計）。SPEC 只說「live-updating order summary」但沒說在哪個 step。我們的實作：Order Summary 側欄全程顯示（Step 1–4 都看得到），比 README 更全面。
+</div>
+
+<div class="hl-diff">
+  <b>④ i18n 和響應式</b><br>
+  只有 SPEC 提，README 完全沒提。屬於 <em>nice to have</em>，做了加分，不做不扣分。我們都已實作。
+</div>
+
+<h3>一句話總結</h3>
+<div style="margin-top:24px; padding:20px 24px; background:var(--card); border:1px solid var(--line); border-radius:10px; font-size:14px; line-height:2;">
+  <span class="badge spec">📄 SPEC</span> — 讀它知道「我會被怎麼評分」、「要交什麼」<br>
+  <span class="badge readme">📘 README</span> — 讀它知道「每一行 code 要做什麼」<br>
+  <span class="badge diff">⚠️ 衝突</span> — SPEC 贏，但實際上兩份幾乎不衝突，只是詳細程度不同
+</div>
+
+</section>
+
+</div>
+</body>
+</html>
